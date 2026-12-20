@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Imposter</title>
+<meta name="description" content="A word game for phones. Everyone gets the secret word except the imposter. Give one-word clues, then vote.">
+<meta name="theme-color" content="#140b2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Imposter">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Bungee&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#2a1656;--bg2:#140b2b;--bg3:#0a0618;--panel:rgba(255,255,255,.07);--panel2:#3a2370;--ink:#fff;--mut:#c4b5e8;--line:rgba(255,255,255,.14);
+--red:#ff3b5c;--red2:#7a0f25;--teal:#2dd4bf;--gold:#ffd166;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ink);background:radial-gradient(120% 80% at 50% 20%,var(--bg1) 0,var(--bg2) 55%,var(--bg3) 100%) fixed;
+font:17px/1.4 'Baloo 2',system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.scr{display:none;height:100dvh;flex-direction:column;align-items:center;overflow-y:auto;position:relative;
+padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 14px)}
+.scr.on{display:flex}
+.col{width:100%;max-width:480px;display:flex;flex-direction:column;gap:12px}
+h1{font:400 48px/1 'Bungee',sans-serif;margin:0;text-align:center;color:#fff;letter-spacing:1px;text-shadow:0 4px 0 var(--red2),0 12px 30px rgba(0,0,0,.5)}
+h1 span{color:var(--red)}
+h3{font-size:15px;margin:8px 0 -4px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.sub{margin:0;text-align:center;color:var(--mut)}
+.logo{display:flex;justify-content:center;margin-top:min(8vh,60px)}
+.btn{min-height:52px;border-radius:16px;padding:8px 18px;background:var(--panel2);font-weight:700;font-size:18px;box-shadow:0 3px 0 rgba(0,0,0,.35);transition:transform .08s,opacity .2s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.btn.pri{background:var(--red);color:#fff}
+.btn.teal{background:var(--teal);color:#06302b}
+.btn.ghost{background:transparent;border:2px solid var(--line);box-shadow:none}
+.btn.small{min-height:44px;font-size:16px;padding:6px 14px;flex:1}
+.btn:disabled{opacity:.38;filter:grayscale(.8);pointer-events:none}
+.btn.big{min-height:60px;font-size:21px}
+.link{color:var(--mut);text-decoration:underline;font-weight:600;padding:8px;align-self:center}
+label.fld{display:flex;flex-direction:column;gap:4px;font-weight:600;color:var(--mut);font-size:15px}
+input.txt{min-height:52px;border-radius:14px;border:2px solid var(--line);background:rgba(0,0,0,.35);padding:8px 14px;font-size:19px;font-weight:600;-webkit-user-select:text;user-select:text;width:100%}
+input.txt:focus{border-color:var(--gold);outline:0}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:15px}
+.or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
+#code{text-transform:uppercase;letter-spacing:.35em;text-align:center;font-size:24px;font-weight:800}
+#code::placeholder{letter-spacing:.2em;font-weight:600;opacity:.5}
+.err{color:#ffb4c0;margin:0;min-height:1.4em;text-align:center;font-weight:600}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* bars */
+.bar{display:flex;align-items:center;gap:10px;min-height:44px}
+.bar>span:nth-child(2){flex:1;font-weight:800;font-size:19px}
+.iconb{width:44px;height:44px;border-radius:12px;background:var(--panel);display:grid;place-items:center}
+.net{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,209,102,.18);color:var(--gold)}
+.net.ok{background:rgba(45,212,191,.18);color:var(--teal)}.net.bad{background:rgba(255,59,92,.2);color:#ffb4c0}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.18)}
+.dot.mid{background:var(--gold);box-shadow:0 0 0 4px rgba(255,209,102,.18)}.dot.bad{background:var(--red);box-shadow:0 0 0 4px rgba(255,59,92,.2)}
+.codebox{display:flex;flex-direction:column;align-items:center;background:var(--panel);border-radius:18px;padding:10px}
+.codebox small{color:var(--mut);font-weight:600}
+.codebox b{font:400 42px/1.1 'Bungee',sans-serif;letter-spacing:.18em;color:var(--gold)}
+/* player list */
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.plist li{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:16px;padding:8px 12px;min-height:56px;border:2px solid transparent;transition:border-color .2s,background .2s,opacity .2s}
+.av{flex:none;width:38px;height:38px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-weight:800;color:#1b1036;font-size:18px}
+.nm{flex:1;display:flex;flex-direction:column;line-height:1.15}.nm small{color:var(--mut);font-weight:600}
+.rm{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--mut)}
+/* settings */
+.set{display:flex;flex-direction:column;gap:6px}
+.set>span{font-weight:700;color:var(--mut);font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 0 auto;min-height:42px;padding:4px 12px;border-radius:12px;background:var(--panel);font-weight:700;border:2px solid transparent}
+.seg button.on{background:rgba(255,59,92,.18);border-color:var(--red)}
+.ro .seg button{pointer-events:none}.ro .seg button:not(.on){opacity:.45}
+.set small{color:var(--mut);font-size:14px;line-height:1.3}
+/* game */
+.gcol{flex:1;padding-bottom:8px}
+.wcard{display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 14px 10px;border-radius:20px;background:linear-gradient(160deg,#3d2678,#24154c);border:2px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.35);width:100%;text-align:center}
+.wcard.imp{background:linear-gradient(160deg,#7a0f25,#3a0714);border-color:rgba(255,59,92,.5)}
+.wl{color:var(--mut);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.08em}
+.ww{font:400 34px/1.15 'Bungee',sans-serif;letter-spacing:.02em;word-break:break-word}
+.ww.imp{color:var(--red);text-shadow:0 0 18px rgba(255,59,92,.5)}
+.wh{color:var(--gold);font-weight:700}
+.wt{color:var(--mut);font-size:12px;opacity:.7;margin-top:2px}
+.wcard.hid .ww{filter:blur(12px)}
+.status{margin:0;text-align:center;font-weight:700;font-size:18px;min-height:1.5em}
+.status small{display:block;color:var(--mut);font-weight:600;font-size:14px}
+.game li{align-items:flex-start;padding:10px 12px}
+.game li .av{margin-top:2px}
+.game li.turn{border-color:var(--gold);background:rgba(255,209,102,.1)}
+.game li.out{opacity:.5}
+.game li.pick{cursor:pointer}
+.game li.pick:active{transform:scale(.99)}
+.game li.sel{border-color:var(--red);background:rgba(255,59,92,.14)}
+.pm{flex:1;display:flex;flex-direction:column;gap:4px}
+.pn{display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.2}
+.pn small{color:var(--mut);font-weight:600}
+.badge{font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.badge.imp{background:var(--red);color:#fff}.badge.crew{background:var(--teal);color:#06302b}
+.ck{color:var(--teal);font-weight:800;font-size:14px}
+.clues{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:2px 10px;border-radius:10px;background:rgba(255,255,255,.12);font-weight:700;font-size:16px}
+.chip.new{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.chip.typing{display:inline-flex;gap:4px;align-items:center;padding:6px 10px}
+.chip.typing i{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:blink 1s infinite}
+.chip.typing i:nth-child(2){animation-delay:.2s}.chip.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.vby{font-size:14px;color:#ffb4c0;font-weight:700}
+.why{font-size:14px;color:var(--mut);font-style:italic}
+.tally{flex:none;min-width:34px;height:34px;border-radius:10px;background:var(--red);display:grid;place-items:center;font-weight:800}
+.act{position:sticky;bottom:0;display:flex;flex-direction:column;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,var(--bg3) 30%)}
+.act:empty{display:none}
+.act .wait{text-align:center;color:var(--mut);font-weight:600}
+.act .row input{flex:2.2}
+/* overlays */
+.ovl{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,3,15,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:20px}
+.sheet{width:100%;max-width:420px;max-height:92dvh;overflow:auto;background:#22144a;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);border:2px solid var(--line)}
+.sheet h2{margin:0;font:400 28px/1.1 'Bungee',sans-serif;text-align:center}
+.sheet p{margin:0;color:var(--mut);text-align:center}
+.sheet ul{margin:0;padding-left:20px;color:var(--mut)}.sheet li{margin:4px 0}
+.big{font:400 34px/1.1 'Bungee',sans-serif;text-align:center}
+.big.imp{color:var(--red)}.big.crew{color:var(--teal)}
+.you{text-align:center;font-weight:800;font-size:20px}
+.rv{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.25);border-radius:16px;padding:10px}
+.rv small{color:var(--mut);font-weight:700}
+.rv b{font:400 28px/1.2 'Bungee',sans-serif;color:var(--gold)}
+.res{list-style:none;padding:0!important;display:flex;flex-direction:column;gap:6px}
+.res li{display:flex;align-items:center;gap:10px;margin:0!important;color:#fff}
+.res li .nm{flex:1}
+.res .pts{font-weight:800;color:var(--gold)}
+#over.min{inset:auto 0 0 0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 14px calc(env(safe-area-inset-bottom) + 10px)}
+#over.min{display:block}#over.min .sheet{display:none}
+body:has(#over.min) .gcol{padding-bottom:90px}
+#over:not(.min) .minbar{display:none}
+.curtain{position:fixed;inset:0;z-index:15;background:radial-gradient(120% 80% at 50% 30%,var(--bg1),var(--bg3));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.curtain .wcard{max-width:420px;padding:26px 18px}
+.curtain .ww{font-size:40px}
+.curtain p{color:var(--mut);margin:0;max-width:340px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:40;background:#fff;color:#1b1036;font-weight:700;padding:10px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90vw;text-align:center;animation:pop .25s}
+.dlg .btns{display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+
+<section id="home" class="scr on"><div class="col">
+  <div class="logo"><svg viewBox="0 0 120 120" width="110" height="110" aria-hidden="true">
+    <circle cx="60" cy="60" r="54" fill="#3a2370"/>
+    <path d="M18 54c8-14 24-20 42-20s34 6 42 20c-4 12-16 18-28 16-6-1-9-7-14-7s-8 6-14 7c-12 2-24-4-28-16z" fill="#ff3b5c"/>
+    <ellipse cx="42" cy="54" rx="9" ry="6" fill="#140b2b"/><ellipse cx="78" cy="54" rx="9" ry="6" fill="#140b2b"/>
+    <circle cx="44" cy="54" r="2.6" fill="#fff"/><circle cx="80" cy="54" r="2.6" fill="#fff"/>
+    <path d="M46 88q14 8 28 0" stroke="#c4b5e8" stroke-width="5" fill="none" stroke-linecap="round"/></svg></div>
+  <h1>IMPOS<span>T</span>ER</h1>
+  <p class="sub">Everyone knows the word. Except one of you.</p>
+  <label class="fld">Your name<input id="nm" class="txt" maxlength="14" autocomplete="off" placeholder="e.g. John"></label>
+  <button id="bCreate" class="btn pri big">Create a game</button>
+  <div class="or">or join one</div>
+  <div class="row"><input id="code" class="txt" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bJoin" class="btn">Join</button></div>
+  <button id="bResume" class="btn ghost" hidden></button>
+  <p id="homeErr" class="err"></p>
+  <button id="bRules" class="link">How to play</button>
+</div></section>
+
+<section id="lobby" class="scr"><div class="col">
+  <div class="bar"><button id="lBack" class="iconb" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span id="lTitle">Your game</span><span id="lNet" class="net">…</span></div>
+  <div class="codebox"><small>Game code</small><b id="lCode">····</b></div>
+  <div id="shareRow" class="row"><button id="bShare" class="btn small pri">Invite</button><button id="bCopy" class="btn small">Copy link</button></div>
+  <h3>Players</h3>
+  <ul id="lPlayers" class="plist"></ul>
+  <div id="hostTools" class="row"><button id="bAddBot" class="btn small">+ Add a computer player</button></div>
+  <h3>Settings</h3>
+  <div id="sets" class="col" style="gap:14px"></div>
+  <button id="bStart" class="btn pri big">Start</button>
+  <p id="lHint" class="sub"></p>
+</div></section>
+
+<section id="game" class="scr"><div class="col gcol">
+  <div class="bar"><button id="gMenu" class="iconb" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="gTitle"></span><span id="gDot" class="dot"></span></div>
+  <button id="wc" class="wcard"></button>
+  <p id="st" class="status"></p>
+  <ul id="pl" class="plist game"></ul>
+  <div id="act" class="act"></div>
+</div></section>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPD=+(new URLSearchParams(location.search).get('speed'))||1;
+const later=(ms,f)=>setTimeout(f,ms*SPD);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const PREFIX='jaimp-v1-',PROTO=1,MAXP=8;
+const PCOL=['#ff8fa3','#74c0fc','#ffd43b','#b197fc','#63e6be','#ffa94d','#f783ac','#a9e34b'];
+const BOTN=['Tunde','Kemi','Femi','Ada','Zara','Chidi','Bola','Ngozi','Segun','Amaka'];
+
+/* ---------- words: pack|category|word:clues (strongest first)|partner:clues ---------- */
+const RAW=`
+food|Food|mango:juicy,seed,tropical,smoothie,peel,orange,sweet,tree,fruit,chutney,summer,sticky|pineapple:spiky,crown,tropical,juicy,pizza,sour,sweet,fruit,hawaii,rough,juice,yellow
+food|Food|rice:grain,white,boil,pot,jollof,sushi,bowl,risotto,staple,plate,chinese,sack|pasta:italian,spaghetti,noodles,boil,sauce,cheese,fork,penne,carbonara,tomato,dinner,carbs
+food|Food|pizza:slice,cheese,oven,italian,delivery,toppings,crust,pepperoni,box,round,dough,party|burger:bun,beef,patty,fries,grill,ketchup,lettuce,cheese,drivethru,fastfood,meat,onion
+food|Food|coffee:espresso,beans,caffeine,latte,barista,morning,mug,bitter,brew,cup,hot,awake|tea:kettle,leaves,teabag,british,milk,sugar,herbal,green,afternoon,cup,brew,hot
+food|Food|chocolate:cocoa,bar,brown,melt,candy,valentine,dark,wrapper,sweet,treat,milk,box|cake:birthday,candles,frosting,icing,bake,sponge,slice,layers,oven,sweet,party,dessert
+food|Food|egg:yolk,shell,omelette,boil,crack,scrambled,chicken,nest,breakfast,fry,white,protein|milk:cow,dairy,cereal,carton,calcium,cream,fridge,glass,white,breakfast,bottle,drink
+food|Food|banana:monkey,peel,bunch,slip,potassium,smoothie,yellow,ripe,curved,fruit,bread,split|plantain:dodo,fried,boli,chips,ripe,green,starchy,curved,peel,yellow,cook,side
+food|Food|ice cream:cone,scoop,vanilla,sundae,sprinkles,frozen,melt,cold,summer,van,dessert,sweet|yogurt:greek,probiotic,spoon,pot,creamy,dairy,fruit,healthy,breakfast,sour,fridge,cup
+animals|Animal|lion:mane,roar,king,pride,savannah,cub,africa,golden,fierce,jungle,zoo,cat|tiger:stripes,orange,india,roar,cub,hunter,fierce,jungle,zoo,cat,big,claws
+animals|Animal|dog:bark,puppy,leash,bone,fetch,loyal,walk,kennel,tail,pet,paw,woof|cat:meow,purr,whiskers,kitten,mouse,claws,litter,lazy,pet,tail,paw,milk
+animals|Animal|elephant:trunk,tusks,ivory,memory,grey,ears,herd,heavy,africa,big,zoo,huge|giraffe:neck,tall,spots,leaves,legs,long,savannah,africa,tree,zoo,tongue,patterns
+animals|Animal|shark:jaws,teeth,predator,bite,fin,ocean,fear,sea,swim,grey,fish,hunter|dolphin:flipper,clever,pod,clicks,mammal,jump,friendly,fin,ocean,sea,swim,grey
+animals|Animal|snake:hiss,venom,slither,python,cobra,coil,poison,scales,bite,long,skin,fangs|lizard:gecko,agama,wall,reptile,sun,scales,tail,crawl,tongue,small,cold,green
+animals|Animal|chicken:hen,cluck,rooster,coop,chick,egg,farm,feathers,wings,fried,bird,peck|duck:quack,pond,waddle,bill,lake,swim,feathers,water,bird,wings,yellow,bread
+animals|Animal|bee:honey,sting,buzz,hive,pollen,queen,wax,stripes,flowers,insect,yellow,busy|butterfly:caterpillar,cocoon,flutter,colourful,wings,pretty,flowers,garden,insect,fly,delicate,spring
+animals|Animal|horse:gallop,saddle,jockey,race,mane,hooves,stable,pony,ride,farm,cowboy,neigh|donkey:stubborn,bray,mule,load,carry,ears,hooves,farm,grey,slow,cart,ride
+animals|Animal|monkey:banana,swing,cheeky,climb,tail,tree,jungle,primate,funny,zoo,mischief,cute|gorilla:silverback,chest,strong,primate,jungle,big,black,africa,zoo,ape,mountain,heavy
+places|Place|beach:sand,waves,shells,sunbathe,tan,towel,coast,sea,sun,holiday,umbrella,swim|pool:chlorine,dive,lanes,goggles,splash,deep,float,swim,water,hotel,blue,lifeguard
+places|Place|hospital:ambulance,ward,surgery,emergency,patient,nurse,doctor,bed,sick,injection,visit,theatre|pharmacy:prescription,pills,chemist,pharmacist,paracetamol,counter,medicine,cough,drugs,sick,tablets,shop
+places|Place|airport:plane,passport,luggage,gate,terminal,boarding,security,departure,flight,pilot,travel,runway|railway station:train,platform,tracks,carriage,commute,ticket,delay,departure,travel,waiting,timetable,rail
+places|Place|school:uniform,pupils,homework,teacher,bell,playground,class,lesson,exams,desk,students,assembly|university:campus,degree,lecture,professor,graduation,hostel,students,exams,library,course,lecturer,thesis
+places|Place|cinema:popcorn,movie,screen,trailer,film,tickets,seats,dark,date,3d,premiere,blockbuster|theatre:stage,play,actors,curtain,audience,drama,applause,musical,tickets,seats,interval,shakespeare
+places|Place|library:borrow,librarian,quiet,books,shelves,silence,study,read,card,return,overdue,reference|bookshop:buy,bestseller,novels,books,browse,shelves,author,paperback,till,read,signing,gift
+places|Place|gym:weights,treadmill,workout,sweat,membership,trainer,muscles,lift,fitness,exercise,dumbbell,reps|stadium:football,crowd,fans,match,pitch,cheering,seats,tickets,concert,huge,floodlights,anthem
+places|Place|kitchen:cook,oven,stove,fridge,pots,knife,sink,counter,kettle,food,chef,microwave|bathroom:toilet,shower,bath,towel,soap,toothbrush,mirror,sink,tiles,wash,flush,tap
+places|Place|market:stalls,haggle,traders,vegetables,busy,crowd,noise,price,buy,sell,open,bargain|supermarket:trolley,aisles,checkout,groceries,cashier,basket,queue,shelves,shopping,buy,receipt,tesco
+everyday|Object|phone:call,text,apps,selfie,ring,charger,screen,pocket,battery,iphone,signal,notifications|laptop:keyboard,typing,portable,charger,screen,work,zoom,battery,email,mouse,trackpad,lid
+everyday|Object|umbrella:open,handle,fold,shade,rain,wet,drops,storm,carry,weather,windy,spokes|raincoat:hood,waterproof,jacket,yellow,wear,rain,wet,coat,storm,weather,zip,mac
+everyday|Object|toothbrush:bristles,paste,dentist,floss,teeth,morning,brush,mouth,clean,bathroom,minty,electric|comb:hair,parting,tangle,afro,teeth,brush,pocket,plastic,style,mirror,straight,barber
+everyday|Object|watch:wrist,strap,rolex,smart,time,hands,tick,gold,battery,alarm,face,luxury|clock:wall,cuckoo,hour,minutes,time,hands,tick,alarm,numbers,round,chime,grandfather
+everyday|Object|sofa:couch,cushions,living,comfy,lounge,sit,tv,relax,leather,nap,armrest,family|bed:pillow,mattress,duvet,sheets,sleep,night,dream,bedroom,rest,nap,headboard,blanket
+everyday|Transport|car:steering,seatbelt,petrol,engine,keys,drive,parking,wheels,road,traffic,boot,garage|bus:passengers,stop,route,double,driver,ticket,seats,commute,school,traffic,wheels,fare
+everyday|Instrument|guitar:strings,strum,chords,acoustic,electric,pick,rock,band,music,sing,frets,amp|piano:keys,pedal,grand,classical,notes,lessons,black,white,music,play,keyboard,concert
+everyday|Sport|football:goal,pitch,striker,boots,penalty,referee,kick,team,worldcup,ball,net,offside|basketball:hoop,dunk,dribble,nba,court,bounce,tall,ball,team,net,jump,threepointer
+everyday|Sport|tennis:wimbledon,deuce,serve,racket,court,ball,net,match,set,green,grass,love|badminton:shuttlecock,birdie,feather,smash,racket,net,court,serve,rally,light,hall,doubles
+everyday|Event|birthday:candles,balloons,presents,age,song,wishes,cake,party,celebrate,card,surprise,year|wedding:bride,groom,vows,ring,dress,honeymoon,church,marriage,cake,party,celebrate,aisle
+everyday|Job|doctor:stethoscope,diagnose,clinic,surgery,patient,hospital,medicine,prescription,sick,white,coat,appointment|nurse:ward,injection,bandage,care,shift,patient,hospital,uniform,sick,doctor,scrubs,caring
+everyday|Job|police:siren,arrest,badge,handcuffs,crime,patrol,uniform,station,law,whistle,officer,detective|soldier:army,war,salute,barracks,camouflage,march,gun,uniform,camp,boots,battle,rank
+everyday|Job|pilot:cockpit,captain,runway,plane,fly,wings,airport,uniform,sky,flight,landing,airline|astronaut:space,rocket,moon,helmet,nasa,orbit,gravity,suit,stars,float,spacecraft,launch
+everyday|Sky|sun:sunrise,rays,bright,hot,day,yellow,light,summer,star,burn,warm,sunscreen|moon:crescent,full,tide,werewolf,night,stars,space,light,round,sky,lunar,eclipse
+naija|Food|jollof:party,tomato,ghana,smoky,owambe,red,rice,pepper,spicy,plate,bottom,cooler|fried rice:vegetables,carrots,peas,liver,curry,party,yellow,chinese,plate,green,mixed,cooler
+naija|Food|puff puff:dough,round,balls,soft,fried,sweet,sugar,snack,oil,party,street,doughnut|chin chin:crunchy,cubes,christmas,tin,fried,sweet,snack,dough,small,party,crispy,jar
+naija|Transport|danfo:yellow,conductor,lagos,passengers,bus,crowded,fare,park,traffic,rough,shine,change|okada:bike,motorcycle,helmet,rider,fast,banned,traffic,ride,fare,dangerous,back,keke
+naija|Food|suya:yaji,skewer,hausa,beef,spicy,meat,pepper,grill,night,onions,mallam,newspaper|asun:goat,peppered,smoked,owambe,spicy,meat,party,grill,chopped,hot,small,chops
+naija|Food|egusi:melon,seeds,spinach,soup,swallow,leaf,yellow,stew,oil,pounded,fufu,grind|ogbono:draw,slimy,stretch,soup,swallow,thick,okra,eba,seeds,oil,mango,bush
+naija|Food|amala:ewedu,gbegiri,ibadan,brown,dark,yam,swallow,soft,flour,soup,abula,hot|eba:garri,cassava,yellow,swallow,roll,fingers,soup,hot,water,white,stir,cheap
+naija|Event|owambe:asoebi,gele,spray,lace,party,dance,money,jollof,music,saturday,dj,celebrant|concert:stage,artist,tickets,live,crowd,music,lights,sing,dance,loud,headliner,encore
+naija|Object|generator:nepa,petrol,noise,smoke,fuel,loud,light,power,backup,outage,diesel,gen|inverter:solar,battery,quiet,charge,power,backup,light,nepa,outage,electricity,panels,silent
+naija|Clothing|gele:headtie,stiff,tie,women,head,party,colourful,owambe,fabric,asoebi,big,tall|agbada:flowing,robe,embroidery,wide,men,cap,party,owambe,fabric,big,royal,sleeves
+naija|Place|lagos:lekki,ikeja,eko,island,traffic,busy,hustle,beach,danfo,bridge,vi,mainland|abuja:capital,aso,villa,government,federal,quiet,clean,rock,roads,wide,wuse,senate`;
+const CATG={Food:'tasty eat kitchen plate hungry delicious cook dinner snack flavour meal',Animal:'wild zoo pet fur legs nature cute habitat creature farm',
+Place:'visit building busy people inside city crowd location travel open',Object:'useful home daily hold everyday buy handy common design shop',
+Transport:'travel ride road move journey seat fast commute trip driver',Instrument:'music play sound notes band practice melody song perform learn',
+Sport:'team play win match score game fans fitness champion training',Event:'party celebrate guests dress music fun invite day special photos',
+Job:'work uniform career salary shift training serious skill office help',Sky:'sky up space light round look far shine night day',
+Clothing:'wear fabric style fashion colourful outfit tailor occasion look dress'};
+const VAGUE='common popular everywhere classic normal useful fun important nice familiar interesting simple'.split(' ');
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const stem=s=>{s=norm(s);if(s.length>4&&s.endsWith('ies'))return s.slice(0,-3)+'y';if(s.length>3&&s.endsWith('s')&&!s.endsWith('ss'))return s.slice(0,-1);return s};
+const W=[];
+RAW.trim().split('\n').forEach(line=>{const[pack,cat,a,b]=line.split('|');
+  const mk=s=>{const i=s.indexOf(':');const e={id:W.length,w:s.slice(0,i).trim(),pack,cat,clues:s.slice(i+1).split(',').map(x=>x.trim()).filter(Boolean)};W.push(e);return e};
+  const A=mk(a),B=mk(b);A.partner=B.id;B.partner=A.id});
+for(const k in CATG)CATG[k]=CATG[k].split(' ');
+const CATS={};for(const k in CATG)CATS[k]=new Set(CATG[k].map(stem));
+const CATCL={};W.forEach(e=>{e.set=new Set(e.clues.map(stem));e.tok=e.w.split(/\s+/).map(norm).filter(t=>t.length>=3);(CATCL[e.cat]=CATCL[e.cat]||new Set());e.clues.forEach(c=>CATCL[e.cat].add(stem(c)))});
+const ALLCL=new Set();W.forEach(e=>e.set.forEach(s=>ALLCL.add(s)));
+function clueProblem(raw,word,used){
+  const s=String(raw||'').trim();
+  if(!s)return 'Type a word first';
+  if(/\s/.test(s))return 'One word only';
+  if(!/^[A-Za-z0-9][A-Za-z0-9'’-]*$/.test(s))return 'Letters only, please';
+  if(s.length>20)return 'That word is too long';
+  const c=norm(s),st=stem(s);
+  if(used.some(u=>stem(u)===st))return 'Someone already said that';
+  if(word){const wn=norm(word),toks=word.split(/\s+/).map(norm).filter(t=>t.length>=3);
+    if(c===wn||stem(wn)===st||toks.some(t=>stem(t)===st||(t.length>=4&&c.includes(t)))||(c.length>=4&&wn.includes(c)))return 'You can’t say the word itself';}
+  return '';
+}
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>1)return 2;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function matchWord(g,word){const a=norm(g),b=norm(word);if(!a)return false;return a===b||stem(a)===stem(b)||(b.length>=5&&lev(a,b)<=1)}
+
+/* ---------- state ---------- */
+let role=null,peer=null,conn=null,conns=new Map(),G=null,code=null,V=null;
+let myPid=store.get('imp.pid');if(!myPid){myPid='p'+Math.random().toString(36).slice(2,10);store.set('imp.pid',myPid)}
+let everConnected=false;
+const cleanName=s=>String(s||'').replace(/[<>]/g,'').trim().slice(0,14);
+$('nm').value=store.get('imp.name')||'';
+$('nm').addEventListener('input',()=>store.set('imp.name',$('nm').value.trim()));
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[rnd(A.length)];return s}
+const DEF={imp:1,hint:'cat',rounds:2,mode:'quick',pack:'all'};
+
+/* ---------- host: game engine ---------- */
+const Pl=id=>G.players.find(p=>p.id===id);
+const isBot=id=>Pl(id)?.kind==='bot';
+const alive=()=>G.order.filter(id=>!G.out.includes(id)&&Pl(id));
+const effImp=()=>G.set.imp===2&&G.players.length>=5?2:1;
+const realW=()=>W[G.wid].w,decoyW=()=>W[G.did].w;
+function startGame(){
+  const pool=W.filter(e=>G.set.pack==='all'||e.pack===G.set.pack);
+  const keep=Math.max(1,Math.floor(pool.length/2*.7));
+  let used=(G.used||[]).slice(-keep);
+  let cands=pool.filter(e=>!used.includes(e.w)&&!used.includes(W[e.partner].w));
+  if(!cands.length){cands=pool;used=[]}
+  const e=pick(cands);G.wid=e.id;G.did=e.partner;G.used=[...used,e.w];store.set('imp.used',G.used);
+  G.cfg={...G.set,imp:effImp()};
+  const ids=G.players.map(p=>p.id),imps=shuffle(ids).slice(0,G.cfg.imp);
+  G.roles=Object.fromEntries(ids.map(id=>[id,imps.includes(id)?'imp':'crew']));
+  const st=rnd(ids.length);G.order=[...ids.slice(st),...ids.slice(0,st)];
+  G.gid=(G.gid||0)+1;G.phase='reveal';G.ready={};G.players.forEach(p=>{if(p.kind==='bot')G.ready[p.id]=1});
+  G.clues=[];G.out=[];G.cycle=0;G.votes={};G.why={};G.last=null;G.winner=null;G.reason=null;G.queue=[];G.turn=null;G.cyc=null;G.gain={};
+  commit();checkReady();
+}
+function checkReady(){if(G.phase==='reveal'&&G.players.every(p=>G.ready[p.id]))startCycle()}
+function startCycle(){
+  G.cycle++;const a=alive(),rot=(G.cycle-1)%a.length,ord=[...a.slice(rot),...a.slice(0,rot)];
+  const n=G.cycle===1?G.cfg.rounds:1;G.queue=[];for(let r=0;r<n;r++)G.queue.push(...ord);
+  G.cyc={n,per:a.length,start:G.clues.length};G.phase='clue';G.turn=G.queue[0];G.votes={};G.why={};G.last=null;commit();
+}
+function wordFor(pid){if(G.roles[pid]==='crew')return realW();if(G.cfg.hint==='decoy')return decoyW();return null}
+function giveClue(pid,w){
+  if(G.phase!=='clue'||G.turn!==pid)return 'It’s not your turn';
+  const e=clueProblem(w,wordFor(pid),G.clues.map(c=>c.w));if(e)return e;
+  G.clues.push({pid,w:String(w).trim().toLowerCase().replace(/’/g,"'"),c:G.cycle});advance();
+}
+function advance(){G.queue.shift();if(G.queue.length)G.turn=G.queue[0];else{G.turn=null;G.phase='vote'}commit()}
+function castVote(pid,t){
+  if(G.phase!=='vote')return 'Voting is closed';
+  const a=alive();if(!a.includes(pid))return 'You’re out this game';
+  if(G.votes[pid])return 'You already voted';
+  if(t===pid||!a.includes(t))return 'Pick someone else';
+  G.votes[pid]=t;if(a.every(id=>G.votes[id]))resolve();else commit();
+}
+function resolve(){
+  const a=alive(),tally={};for(const v of a){const t=G.votes[v];if(t)tally[t]=(tally[t]||0)+1}
+  const max=Math.max(0,...Object.values(tally)),tops=Object.keys(tally).filter(k=>tally[k]===max);
+  G.last={votes:{...G.votes},tally,why:{...G.why},cycle:G.cycle};
+  if(tops.length!==1){G.last.tie=true;if(G.cfg.mode==='quick')return finish('imp','tie');G.phase='result';return afterCheck()}
+  const acc=tops[0];G.out.push(acc);G.last.acc=acc;G.last.role=G.roles[acc];
+  if(G.roles[acc]==='imp'){G.phase='guess';commit();return}
+  if(G.cfg.mode==='quick')return finish('imp','wrong');
+  G.phase='result';afterCheck();
+}
+function afterCheck(){
+  const a=alive(),im=a.filter(id=>G.roles[id]==='imp').length,cr=a.length-im;
+  if(im===0)return finish('crew','caught');
+  if(im>=cr)return finish('imp','outnumber');
+  if(G.cycle>=6)return finish('imp','time');
+  commit();
+}
+function makeGuess(pid,w){
+  if(G.phase!=='guess'||G.last.acc!==pid)return 'Not your guess';
+  w=String(w||'').trim();if(!w)return 'Type a guess first';
+  const ok=matchWord(w,realW());G.last.guess=w.slice(0,30);G.last.ok=ok;
+  if(ok)return void finish('imp','stole');
+  if(G.cfg.mode==='quick')return void finish('crew','caught');
+  G.phase='result';afterCheck();
+}
+function finish(win,reason){
+  G.phase='over';G.winner=win;G.reason=reason;G.turn=null;G.gain={};
+  for(const p of G.players){const r=G.roles[p.id];const g=win==='imp'&&r==='imp'?2:win==='crew'&&r==='crew'?1:0;if(g){p.score=(p.score||0)+g;G.gain[p.id]=g}}
+  commit();
+}
+function act(pid,a){
+  if(!G||!a)return;const k=a.k,isHost=pid===G.players[0].id;
+  if(k==='ready'){if(G.phase!=='reveal')return;G.ready[pid]=1;commit();checkReady();return}
+  if(k==='force'&&isHost){if(G.phase==='reveal'){G.players.forEach(p=>G.ready[p.id]=1);checkReady()}return}
+  if(k==='clue')return giveClue(pid,a.w);
+  if(k==='skip'&&isHost){if(G.phase==='clue'&&G.turn&&!isBot(G.turn)&&!Pl(G.turn).on)advance();return}
+  if(k==='vote')return castVote(pid,a.t);
+  if(k==='count'&&isHost){if(G.phase==='vote'&&Object.keys(G.votes).length)resolve();return}
+  if(k==='guess')return makeGuess(pid,a.w);
+  if(k==='giveup'&&isHost){if(G.phase==='guess'&&!isBot(G.last.acc)&&!Pl(G.last.acc).on)makeGuess(G.last.acc,'?');return}
+  if(k==='next'){if(G.phase==='result')startCycle();return}
+  if(k==='again'&&isHost){if(G.phase==='over')startGame();return}
+  if(k==='lobby'&&isHost){G.phase='lobby';commit();return}
+}
+
+/* ---------- host: computer players ---------- */
+const poolEntries=()=>W.filter(e=>G.cfg.pack==='all'||e.pack===G.cfg.pack);
+function botBelief(pid){if(G.roles[pid]==='crew')return W[G.wid];if(G.cfg.hint==='decoy')return W[G.did];return null}
+function guessCands(clues,excl,cat){
+  return poolEntries().filter(e=>(!cat||e.cat===cat)&&!excl.includes(e.id)).map(e=>{let s=Math.random()*.2;
+    for(const c of clues){const st=stem(c);if(e.set.has(st))s+=2;else if(e.tok.some(t=>stem(t)===st))s+=3;else if(CATCL[e.cat].has(st))s+=.4;else if(CATS[e.cat].has(st))s+=.3}
+    return{e,s}}).sort((a,b)=>b.s-a.s);
+}
+function fit(clue,e){const st=stem(clue);
+  if(e.set.has(st)||e.tok.some(t=>stem(t)===st))return 1;
+  if(W[e.partner].set.has(st))return .3;
+  if(CATS[e.cat].has(st)||CATCL[e.cat].has(st))return .65;
+  if(ALLCL.has(st))return .2;
+  return .5;
+}
+function impCat(pid){if(G.cfg.hint==='cat')return W[G.wid].cat;if(G.cfg.hint==='decoy')return W[G.did].cat;return null}
+function botClue(pid){
+  const used=G.clues.map(c=>c.w);
+  const ok=w=>!clueProblem(w,realW(),used)&&!clueProblem(w,decoyW(),[]);
+  const E=botBelief(pid);let w=null;
+  if(E){let list=E.clues.filter(ok);const first=G.cycle===1&&G.clues.length-G.cyc.start<G.cyc.per;
+    if(first&&list.length>4)list=list.slice(3);if(list.length)w=pick(list)}
+  else{const others=G.clues.filter(c=>c.pid!==pid).map(c=>c.w);
+    if(others.length){const top=guessCands(others,[],impCat(pid)).slice(0,3).filter(x=>x.s>=1);const sc={};
+      top.forEach(x=>x.e.clues.forEach((c,j)=>{if(ok(c))sc[c]=(sc[c]||0)+x.s*(.7+j/x.e.clues.length*.6)}));
+      const best=Object.entries(sc).map(([c,v])=>[c,v+Math.random()*1.5]).sort((a,b)=>b[1]-a[1])[0];if(best)w=best[0]}}
+  if(!w){const cat=E?E.cat:impCat(pid);let g=(cat?CATG[cat]:VAGUE).filter(ok);if(!g.length)g=VAGUE.filter(ok);w=g.length?pick(g):'something'+rnd(99)}
+  if(giveClue(pid,w))advance();
+}
+function botVote(pid){
+  const a=alive().filter(x=>x!==pid),E=botBelief(pid);
+  let ref=E;if(!ref){const others=G.clues.filter(c=>c.pid!==pid).map(c=>c.w);ref=(guessCands(others,[],impCat(pid))[0]||{}).e}
+  const cnt={};for(const v in G.votes)cnt[G.votes[v]]=(cnt[G.votes[v]]||0)+1;
+  let best=a[0],bs=-1,why='';
+  for(const t of a){const cs=G.clues.filter(c=>c.pid===t);let s=.5,worst=null,wf=2;
+    if(ref&&cs.length){s=0;for(const c of cs){const f=fit(c.w,ref);s+=1-f;if(f<wf){wf=f;worst=c.w}}s/=cs.length}
+    s+=Math.random()*.3+(cnt[t]||0)*(E?.1:.25);
+    if(s>bs){bs=s;best=t;why=worst&&wf<.5?pick([`“${worst}” doesn’t fit for me`,`Not sure about “${worst}”`,`“${worst}”? Hmm.`,`“${worst}” felt off`]):pick(['Just a hunch','Too safe. Suspicious.','Something’s not right','Gut feeling'])}}
+  G.why[pid]=why;castVote(pid,best);
+}
+function botGuess(pid){
+  const crew=G.clues.filter(c=>c.pid!==pid).map(c=>c.w),excl=G.cfg.hint==='decoy'?[G.did]:[];
+  const r=guessCands(crew,excl,impCat(pid));const x=Math.random();const ch=r[x<.45?0:x<.7?1:x<.87?2:3]||r[0];
+  makeGuess(pid,ch?ch.e.w:'?');
+}
+const pend=new Set();
+function tick(){
+  if(role!=='host'||!G||G.phase==='lobby')return;const gid=G.gid;
+  const sch=(key,ms,fn)=>{if(pend.has(key))return;pend.add(key);later(ms,()=>{pend.delete(key);if(G&&G.gid===gid)fn()})};
+  if(G.phase==='clue'&&isBot(G.turn)){const t=G.turn,n=G.clues.length;sch('c'+gid+':'+n,1300+rnd(1700),()=>{if(G.phase==='clue'&&G.turn===t&&G.clues.length===n)botClue(t)})}
+  if(G.phase==='vote')for(const id of alive())if(isBot(id)&&!G.votes[id]){const cy=G.cycle;sch('v'+gid+':'+cy+':'+id,2000+rnd(4500),()=>{if(G.phase==='vote'&&G.cycle===cy&&!G.votes[id])botVote(id)})}
+  if(G.phase==='guess'&&isBot(G.last.acc)){const id=G.last.acc,cy=G.cycle;sch('g'+gid+':'+cy,2800+rnd(1500),()=>{if(G.phase==='guess'&&G.cycle===cy)botGuess(id)})}
+}
+
+/* ---------- host: views ---------- */
+function cardFor(pid){const r=G.roles[pid];if(!r)return null;
+  if(r==='crew')return{word:realW()};
+  if(G.cfg.hint==='decoy')return{word:decoyW(),wasImp:G.out.includes(pid)};
+  return{imp:true,cat:G.cfg.hint==='cat'?W[G.wid].cat:null};
+}
+function viewFor(pid){
+  const g=G,ph=g.phase,inGame=ph!=='lobby'&&!!g.roles;
+  const V={proto:PROTO,v:g.v,code:g.code,phase:ph,me:pid,host:g.players[0].id,set:g.set,
+    players:g.players.map(p=>({id:p.id,name:p.name,kind:p.kind,on:p.on,score:p.score||0,
+      out:inGame?g.out.includes(p.id):false,role:inGame&&g.out.includes(p.id)?g.roles[p.id]:undefined,
+      voted:ph==='vote'?!!g.votes[p.id]:undefined,ready:ph==='reveal'?!!g.ready[p.id]:undefined}))};
+  if(!inGame)return V;
+  Object.assign(V,{cfg:g.cfg,gid:g.gid,order:g.order,clues:g.clues,turn:g.turn,cycle:g.cycle,cyc:g.cyc,last:g.last,myVote:g.votes[pid]||null,
+    winner:g.winner,reason:g.reason,ready:!!g.ready[pid],cat:g.cfg.hint==='cat'?W[g.wid].cat:null,card:cardFor(pid)});
+  if(ph==='over')Object.assign(V,{reveal:{word:realW(),decoy:g.cfg.hint==='decoy'?decoyW():null,roles:g.roles},gain:g.gain});
+  return V;
+}
+function commit(){
+  G.v=(G.v||0)+1;G.proto=PROTO;store.set('imp.host',{code,G,t:Date.now()});
+  for(const[pid,c]of conns)if(c.open)try{c.send({t:'state',V:viewFor(pid)})}catch{}
+  applyState(viewFor(myPid));tick();
+}
+
+/* ---------- host networking ---------- */
+let netState='';
+function hostBegin(resume){
+  role='host';
+  if(resume){code=resume.code;G=resume.G;G.players.forEach(p=>{if(p.kind==='remote')p.on=false})}
+  else{code=newCode();G={code,phase:'lobby',players:[{id:myPid,name:myName(),kind:'host',on:true}],set:{...DEF,...(store.get('imp.set')||{})},used:store.get('imp.used')||[],v:0}}
+  G.code=code;commit();hostPeer(0,!!resume);
+}
+function hostPeer(tries,resuming){
+  if(!window.Peer){setNet('bad','Offline: this phone only');return}
+  try{peer&&peer.destroy()}catch{}
+  setNet('mid','Connecting…');
+  const p=peer=new Peer(PREFIX+code,{debug:0});
+  p.on('open',()=>{if(p!==peer)return;setNet('ok',G.phase==='lobby'?'Ready':'Online')});
+  p.on('connection',c=>{c.on('data',d=>hostMsg(c,d));c.on('close',()=>dropConn(c));c.on('error',()=>dropConn(c))});
+  p.on('disconnected',()=>{if(p!==peer||p.destroyed)return;setNet('mid','Reconnecting…');setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch{}},1500)});
+  p.on('error',e=>{if(p!==peer)return;
+    if(e.type==='unavailable-id'){
+      if(!resuming&&G.phase==='lobby'&&G.players.filter(x=>x.kind==='remote').length===0&&tries<4){code=newCode();G.code=code;commit()}
+      else setNet('mid','Reconnecting…');
+      setTimeout(()=>hostPeer(tries+1,resuming),resuming?3000:200);
+    }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){setNet('bad','No connection: retrying');setTimeout(()=>{if(p===peer)hostPeer(tries+1,resuming)},4000)}
+  });
+}
+function hostMsg(c,d){
+  if(!d||typeof d!=='object'||!G)return;
+  if(d.t==='hello'){
+    const pid=String(d.pid||'').slice(0,40),nm=cleanName(d.name)||'Guest';if(!pid)return;
+    let p=G.players.find(x=>x.id===pid);
+    if(!p&&G.phase!=='lobby')p=G.players.find(x=>x.kind==='remote'&&!x.on&&x.name.toLowerCase()===nm.toLowerCase());
+    if(!p){
+      if(G.phase!=='lobby'||G.players.length>=MAXP){try{c.send({t:'full',why:G.phase!=='lobby'?'started':'full'})}catch{}setTimeout(()=>{try{c.close()}catch{}},600);return}
+      p={id:pid,name:nm,kind:'remote',on:true};G.players.push(p);
+    }
+    c.pid=p.id;const old=conns.get(p.id);if(old&&old!==c)try{old.close()}catch{}
+    conns.set(p.id,c);p.on=true;if(G.phase==='lobby')p.name=nm;
+    try{c.send({t:'you',pid:p.id})}catch{}
+    commit();
+  }else if(d.t==='act'&&c.pid&&d.a){const e=act(c.pid,d.a);if(e)try{c.send({t:'err',m:e})}catch{}}
+  else if(d.t==='ping'){try{c.send({t:'pong'})}catch{}}
+}
+function dropConn(c){if(!c.pid||conns.get(c.pid)!==c)return;conns.delete(c.pid);const p=G&&G.players.find(x=>x.id===c.pid);if(p){p.on=false;commit()}}
+
+/* ---------- guest networking ---------- */
+let pingT=null,lastPong=0,dialT=null;
+function guestBegin(c){
+  role='guest';code=c;G=null;V=null;everConnected=false;store.set('imp.guest',{code,t:Date.now()});
+  goto('lobby');renderLobbyShell();setNet('mid','Finding game '+code+'…');
+  if(!window.Peer){homeError('Could not load the connection library. Check your internet and reload.');return}
+  try{peer&&peer.destroy()}catch{}
+  const p=peer=new Peer({debug:0});
+  p.on('open',()=>{if(p===peer)dial()});
+  p.on('error',e=>{if(p!==peer)return;
+    if(e.type==='peer-unavailable'){
+      if(!everConnected){leave(true);homeError(`No game found with code ${code}. Check the code, and that the host still has the game open.`)}
+      else{setNet('mid','Host is away: retrying…');redial(3000)}
+    }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){setNet('bad','No connection: retrying…');redial(4000)}
+  });
+  p.on('disconnected',()=>{if(p!==peer||p.destroyed)return;setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch{}},1500)});
+  clearInterval(pingT);pingT=setInterval(()=>{if(conn&&conn.open){try{conn.send({t:'ping'})}catch{}if(lastPong&&Date.now()-lastPong>14000){lastPong=0;try{conn.close()}catch{}redial(200)}}},4000);
+}
+function redial(ms){clearTimeout(dialT);dialT=setTimeout(()=>{if(role==='guest')dial()},ms)}
+function dial(){
+  if(!peer||peer.destroyed||role!=='guest')return;
+  if(peer.disconnected){try{peer.reconnect()}catch{}redial(2000);return}
+  if(conn&&conn.open)return;
+  try{conn&&conn.close()}catch{}
+  const c=conn=peer.connect(PREFIX+code,{serialization:'json',reliable:true});
+  const to=setTimeout(()=>{if(c===conn&&!c.open){try{c.close()}catch{}redial(500)}},9000);
+  c.on('open',()=>{clearTimeout(to);everConnected=true;lastPong=Date.now();c.send({t:'hello',pid:myPid,name:myName()});setNet('ok','Connected')});
+  c.on('data',d=>{if(c!==conn||!d)return;lastPong=Date.now();
+    if(d.t==='state'&&d.V){if((d.V.proto||1)!==PROTO&&!window.__warned){window.__warned=1;ask({title:'Update needed',text:'The other phone is on a different version of the game. Refresh both phones.',buttons:[{label:'OK',cls:'pri',val:0}]})}applyState(d.V)}
+    else if(d.t==='you'&&d.pid){if(d.pid!==myPid){myPid=d.pid;store.set('imp.pid',myPid)}}
+    else if(d.t==='err'&&d.m){toast(d.m);sfx.bad();busy=false;renderAct(true)}
+    else if(d.t==='full'){leave(true);homeError(d.why==='started'?'That game has already started.':'That game is full (8 players).')}});
+  c.on('close',()=>{if(c!==conn||role!=='guest')return;setNet('mid','Reconnecting…');redial(1500)});
+  c.on('error',()=>{if(c!==conn)return;redial(2000)});
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!peer)return;
+  if(peer.destroyed){role==='host'?hostPeer(0,true):role==='guest'&&guestBegin(code)}
+  else if(peer.disconnected){try{peer.reconnect()}catch{}}
+  if(role==='guest'&&!(conn&&conn.open))redial(300);
+});
+
+/* ---------- sending ---------- */
+let busy=false;
+function send(a){
+  if(role==='host'){const e=act(myPid,a);if(e){toast(e);sfx.bad();busy=false;renderAct(true)}}
+  else if(conn&&conn.open)conn.send({t:'act',a});
+  else{toast('Not connected. Reconnecting…');busy=false;renderAct(true)}
+}
+function myName(){return cleanName($('nm').value)||'Player'}
+function homeError(m){goto('home');$('homeErr').textContent=m;refreshResume()}
+function leave(silent){
+  clearTimeout(dialT);clearInterval(pingT);
+  if(role==='host'){store.del('imp.host');for(const c of conns.values())try{c.close()}catch{}}
+  if(role==='guest')store.del('imp.guest');
+  conns.clear();try{peer&&peer.destroy()}catch{}peer=null;conn=null;role=null;G=null;V=null;pend.clear();
+  closeOver();hideCurtain();
+  if(!silent){goto('home');refreshResume()}
+}
+
+/* ---------- ui helpers ---------- */
+function goto(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+let toastT=null;
+function toast(m){document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2600)}
+function ask({title,text,html,buttons}){return new Promise(res=>{
+  const o=document.createElement('div');o.className='ovl dlg';o.style.zIndex=30;
+  o.innerHTML=`<div class="sheet">${title?`<h2>${esc(title)}</h2>`:''}${text?`<p>${esc(text)}</p>`:''}${html||''}<div class="btns">${buttons.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+  o.onclick=e=>{const b=e.target.closest('button[data-i]');if(b){o.remove();res(buttons[+b.dataset.i].val)}else if(e.target===o){o.remove();res(null)}};
+  document.body.appendChild(o)})}
+let AC=null;
+function tone(f,d=.12,type='sine',vol=.08,delay=0){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch{}}
+const sfx={turn(){tone(660,.12);tone(880,.2,'sine',.08,.1)},clue(){tone(540,.07,'triangle',.05)},vote(){tone(330,.25,'sawtooth',.035)},
+  win(){[523,659,784,1046].forEach((f,i)=>tone(f,.22,'triangle',.07,i*.12))},lose(){[392,330,262].forEach((f,i)=>tone(f,.28,'triangle',.06,i*.16))},
+  out(){tone(220,.35,'square',.035)},bad(){tone(180,.15,'square',.035)}};
+document.addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch{}},{once:true});
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch{}};
+const RULES=`<ul>
+<li>Everyone gets the same secret word, except the imposter.</li>
+<li>Take turns giving <b>one word</b> that fits the secret. Too obvious and the imposter learns it. Too vague and you look suspicious.</li>
+<li>After the clue rounds, everyone votes for who they think the imposter is.</li>
+<li>If the imposter is caught, they get one guess at the word. A right guess still wins it for them.</li>
+<li><b>Imposter gets:</b> nothing, the category, or a close word. With a close word, the imposter doesn’t know they’re the imposter.</li>
+<li><b>Vote each round:</b> whoever is voted out leaves, and play goes on until the imposters are caught or match the crew.</li>
+<li>Points: crew +1 each for a win, imposter +2.</li></ul>`;
+$('bRules').onclick=()=>ask({title:'How to play',html:RULES,buttons:[{label:'Got it',cls:'pri',val:1}]});
+
+/* ---------- home ---------- */
+function needName(){if(cleanName($('nm').value))return true;const n=$('nm');n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake');n.focus();$('homeErr').textContent='Add your name first';return false}
+$('bCreate').onclick=()=>{if(!needName())return;$('homeErr').textContent='';store.del('imp.guest');hostBegin(null)};
+$('bJoin').onclick=()=>{const c=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){$('homeErr').textContent='Codes are 4 letters';$('code').focus();return}if(!needName())return;$('homeErr').textContent='';guestBegin(c)};
+$('code').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)});
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()});
+function refreshResume(){
+  const h=store.get('imp.host'),g=store.get('imp.guest'),fresh=x=>x&&Date.now()-x.t<36e5*12;const b=$('bResume');b.hidden=true;
+  if(fresh(h)&&(!fresh(g)||h.t>=g.t)&&h.G&&h.G.phase!=='lobby'){b.hidden=false;b.textContent=`Resume game ${h.code}`;b.onclick=()=>{$('homeErr').textContent='';hostBegin(h)}}
+  else if(fresh(g)){b.hidden=false;b.textContent=`Rejoin game ${g.code}`;b.onclick=()=>{if(needName())guestBegin(g.code)}}
+}
+refreshResume();
+{const j=new URLSearchParams(location.search).get('join');if(j&&/^[A-Za-z]{4}$/.test(j)){$('code').value=j.toUpperCase();history.replaceState(null,'',location.pathname);setTimeout(()=>(cleanName($('nm').value)?$('bJoin').click():$('nm').focus()),50)}}
+
+/* ---------- lobby ---------- */
+const SETS=[
+ {k:'imp',label:'Imposters',opts:[[1,'1'],[2,'2']],note:v=>v===2?'Two imposters needs 5 or more players. With fewer, there’s one.':''},
+ {k:'hint',label:'The imposter gets',opts:[['none','Nothing'],['cat','The category'],['decoy','A close word']],
+  note:v=>({none:'Hardest for the imposter. They must bluff from your clues alone.',cat:'Everyone sees the category (e.g. Food). The imposter only gets that.',decoy:'The imposter gets a similar word (mango vs pineapple) and doesn’t know they’re the imposter.'})[v]},
+ {k:'rounds',label:'Clue rounds before the vote',opts:[[1,'1'],[2,'2'],[3,'3']]},
+ {k:'mode',label:'Game type',opts:[['quick','One vote'],['survival','Vote each round']],
+  note:v=>v==='quick'?'One vote decides it. A tie means the imposter escapes.':'Whoever is voted out leaves. One more clue round, then vote again.'},
+ {k:'pack',label:'Words',opts:[['all','Mixed'],['food','Food'],['animals','Animals'],['places','Places'],['everyday','Everyday'],['naija','Naija']]},
+];
+function setNet(k,t){netState=k;const n=$('lNet');n.className='net '+(k==='ok'?'ok':k==='bad'?'bad':'');n.textContent=t;$('gDot').className='dot '+(k==='ok'?'':k==='bad'?'bad':'mid')}
+function inviteURL(){return location.href.split(/[?#]/)[0]+'?join='+code}
+$('bShare').onclick=async()=>{const url=inviteURL(),text=`Join my Imposter game. Code: ${code}`;
+  if(navigator.share){try{await navigator.share({title:'Imposter',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}copyLink()};
+$('bCopy').onclick=()=>copyLink();
+async function copyLink(){try{await navigator.clipboard.writeText(inviteURL());toast('Invite link copied')}catch{toast('Code: '+code)}}
+$('lBack').onclick=async()=>{if(role==='host'&&G&&G.players.some(p=>p.kind==='remote')){const v=await ask({title:'Leave the lobby?',text:'This closes the game for everyone who joined.',buttons:[{label:'Leave',cls:'pri',val:1},{label:'Stay',val:0}]});if(!v)return}leave()};
+$('bAddBot').onclick=()=>{if(role!=='host'||G.players.length>=MAXP)return;const used=new Set(G.players.map(p=>p.name));const nm=BOTN.find(n=>!used.has(n))||'Bot '+G.players.length;
+  G.players.push({id:'b'+Math.random().toString(36).slice(2,8),name:nm,kind:'bot',on:true});commit()};
+$('sets').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||role!=='host')return;const k=b.dataset.k;let v=b.dataset.v;if(/^\d+$/.test(v))v=+v;
+  G.set[k]=v;store.set('imp.set',G.set);sfx.clue();commit()};
+$('bStart').onclick=()=>{if(role==='host'&&G.players.length>=3)startGame()};
+$('lPlayers').onclick=e=>{const b=e.target.closest('.rm');if(!b||role!=='host')return;const id=b.dataset.id;const c=conns.get(id);if(c){try{c.send({t:'full',why:'full'})}catch{}try{c.close()}catch{}conns.delete(id)}G.players=G.players.filter(p=>p.id!==id);commit()};
+function renderLobbyShell(){
+  $('lCode').textContent=code||'····';$('lTitle').textContent=role==='host'?'Your game':'Joining game';
+  $('hostTools').hidden=role!=='host';$('bStart').hidden=role!=='host';$('shareRow').hidden=role!=='host';
+  if(!V){$('lPlayers').innerHTML='';$('sets').innerHTML='';$('lHint').textContent=role==='guest'?'Connecting to the host…':''}
+}
+function renderLobby(v){
+  renderLobbyShell();const n=v.players.length,host=role==='host';
+  $('lPlayers').innerHTML=v.players.map((p,k)=>{
+    const tag=p.id===v.me?'You':p.kind==='host'?'Host':p.kind==='bot'?'Computer':p.on?'Joined':'Disconnected';
+    return `<li><span class="av" style="--c:${PCOL[k%8]}">${esc((p.name||'?')[0].toUpperCase())}</span><span class="nm"><b>${esc(p.name)}</b><small>${esc(tag)}${p.score?` · ${p.score} pt${p.score>1?'s':''}`:''}</small></span>${host&&p.kind!=='host'?`<button class="rm" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</li>`}).join('');
+  $('sets').classList.toggle('ro',!host);
+  $('sets').innerHTML=SETS.map(s=>{const cur=v.set[s.k],note=s.note&&s.note(cur);
+    return `<div class="set"><span>${s.label}</span><div class="seg">${s.opts.map(([val,l])=>`<button data-k="${s.k}" data-v="${val}" class="${val===cur?'on':''}">${l}</button>`).join('')}</div>${note?`<small>${esc(note)}</small>`:''}</div>`}).join('');
+  $('bAddBot').disabled=n>=MAXP;
+  $('bStart').disabled=n<3;$('bStart').textContent=n<3?`Need ${3-n} more player${3-n>1?'s':''}`:'Start the game';
+  $('lHint').textContent=host?(n<3?'Invite people, or add computer players. You need at least 3.':`${n} players. Up to ${MAXP}.`):`Waiting for ${v.players[0]?.name||'the host'} to start…`;
+}
+
+/* ---------- game view ---------- */
+let cardHidden=false,voteSel=null,lastGid=null;
+const pOf=(v,id)=>v.players.find(p=>p.id===id);
+const nm=(v,id)=>id===v.me?'You':esc(pOf(v,id)?.name||'?');
+function applyState(nv){
+  const pv=V;V=nv;
+  if(nv.phase==='lobby'){closeOver();hideCurtain();goto('lobby');renderLobby(nv);return}
+  if(nv.gid!==lastGid){lastGid=nv.gid;cardHidden=false;voteSel=null;closeOver()}
+  goto('game');renderGame();
+  // sounds
+  if(!pv||pv.gid!==nv.gid||pv.phase==='lobby')return;
+  const mine=nv.turn===nv.me&&nv.phase==='clue';
+  if(mine&&!(pv.turn===nv.me&&pv.phase==='clue')){sfx.turn();buzz(60)}
+  else if(nv.clues.length>pv.clues.length)sfx.clue();
+  if(nv.phase==='vote'&&pv.phase!=='vote'){sfx.vote();buzz(40)}
+  if(nv.last&&nv.last.acc&&!(pv.last&&pv.last.acc))sfx.out();
+  if(nv.phase==='over'&&pv.phase!=='over'){const myRole=nv.reveal.roles[nv.me];(myRole===nv.winner?sfx.win:sfx.lose)()}
+}
+function roundLabel(v){if(!v.cyc)return'';const done=v.clues.length-v.cyc.start,r=Math.min(v.cyc.n,Math.floor(done/v.cyc.per)+1);
+  const overall=v.cycle===1?r:v.cfg.rounds+v.cycle-1;return v.cycle===1?`Clue round ${r} of ${v.cyc.n}`:`Clue round ${overall}`}
+function titleFor(v){return({reveal:'Your word',clue:roundLabel(v),vote:'Vote',guess:'Last chance',result:'Result',over:'Game over'})[v.phase]||''}
+function renderCard(){
+  const c=V.card,el=$('wc');if(!c){el.hidden=true;return}el.hidden=false;
+  el.className='wcard'+(c.imp?' imp':'')+(cardHidden?' hid':'');
+  el.innerHTML=cardHTML(c)+`<span class="wt">${cardHidden?'Tap to show':'Tap to hide'}</span>`;
+}
+function cardHTML(c){
+  if(c.imp)return `<span class="wl">You are the</span><b class="ww imp">IMPOSTER</b><span class="wh">${c.cat?`Category: ${esc(c.cat)}`:'No hint. Listen and blend in.'}</span>`;
+  return `<span class="wl">${c.wasImp?'You were the imposter! Your word was':'Your word'}</span><b class="ww">${esc(c.word)}</b>${V.cat?`<span class="wh">Category: ${esc(V.cat)}</span>`:''}`;
+}
+$('wc').onclick=()=>{cardHidden=!cardHidden;renderCard()};
+function statusFor(v){
+  const me=pOf(v,v.me),meOut=me.out,L=v.last;
+  if(v.phase==='reveal'){const w=v.players.filter(p=>!p.ready).map(p=>p.id===v.me?'you':esc(p.name));return w.length?`Waiting for ${w.join(', ')} to see their word…`:'Starting…'}
+  if(v.phase==='clue'){
+    if(v.turn===v.me)return v.card.imp?'Your turn. Blend in with one word.':'Your turn. Give one word that fits.';
+    const t=pOf(v,v.turn);return t?(t.kind==='bot'?`${esc(t.name)} is thinking…`:`Waiting for ${esc(t.name)}…`)+(t.kind!=='bot'&&!t.on?'<small>They seem to be offline</small>':''):'';
+  }
+  if(v.phase==='vote'){
+    if(meOut)return 'The others are voting…';
+    const left=v.players.filter(p=>!p.out&&!p.voted).length;
+    return v.myVote?`You voted for ${nm(v,v.myVote)}.<small>Waiting for ${left} more…</small>`:'Who is the imposter?<small>Tap a player, then vote.</small>';
+  }
+  if(v.phase==='guess'){
+    if(L.acc===v.me)return 'You were caught!<small>Guess the word to steal the win.</small>';
+    return `${nm(v,L.acc)} ${L.acc===v.me?'were':'was'} the imposter!<small>They get one guess at the word…</small>`;
+  }
+  if(v.phase==='result'){
+    if(L.tie)return 'It’s a tie. Nobody is out.<small>One more clue round, then vote again.</small>';
+    if(L.role==='imp')return `${nm(v,L.acc)} was an imposter and guessed “${esc(L.guess)}”. Wrong!<small>But another imposter is still hiding.</small>`;
+    return `${nm(v,L.acc)} ${L.acc===v.me?'were':'was'} voted out, and ${L.acc===v.me?'you were':'was'} crew.<small>The imposter is still here. One more clue round.</small>`;
+  }
+  if(v.phase==='over')return v.winner==='imp'?'The imposter wins this one.':'The crew wins this one.';
+  return '';
+}
+function rowsHTML(v){
+  const me=pOf(v,v.me),showRes=['result','guess','over'].includes(v.phase)&&v.last;
+  const roles=v.phase==='over'?v.reveal.roles:null;
+  return v.order.map(id=>{const p=pOf(v,id);if(!p)return'';const k=v.players.indexOf(p);
+    const cl=v.clues.filter(c=>c.pid===id);const turn=v.phase==='clue'&&v.turn===id;
+    const canPick=v.phase==='vote'&&!v.myVote&&!me.out&&!p.out&&id!==v.me;
+    const sel=v.phase==='vote'&&(v.myVote?v.myVote===id:voteSel===id);
+    const role=roles?roles[id]:p.role;
+    const tags=[id===v.me?'You':'',p.kind==='bot'?'Computer':'',p.kind!=='bot'&&!p.on&&id!==v.me?'Offline':''].filter(Boolean).join(' · ');
+    const voters=showRes?Object.entries(v.last.votes).filter(([a,t])=>t===id).map(([a])=>nm(v,a)):[];
+    const why=showRes&&v.last.why[id];const vt=showRes&&v.last.votes[id];
+    const newest=v.clues.length&&v.clues[v.clues.length-1].pid===id;
+    return `<li class="${turn?'turn':''} ${p.out?'out':''} ${sel?'sel':''} ${canPick?'pick':''}" data-id="${esc(id)}">
+      <span class="av" style="--c:${PCOL[k%8]}">${esc((p.name||'?')[0].toUpperCase())}</span>
+      <div class="pm"><div class="pn"><b>${esc(p.name)}</b>${tags?`<small>${tags}</small>`:''}${role?`<span class="badge ${role}">${role==='imp'?'Imposter':'Crew'}</span>`:''}${v.phase==='vote'&&p.voted?'<span class="ck">✓ voted</span>':''}</div>
+      ${cl.length||turn?`<div class="clues">${cl.map((c,j)=>`<span class="chip${newest&&j===cl.length-1&&v.phase==='clue'?' new':''}">${esc(c.w)}</span>`).join('')}${turn?'<span class="chip typing"><i></i><i></i><i></i></span>':''}</div>`:''}
+      ${voters.length?`<div class="vby">Voted by ${voters.join(', ')}</div>`:''}
+      ${why&&vt?`<div class="why">${esc(why)} → voted ${nm(v,vt)}</div>`:''}</div>
+      ${voters.length?`<span class="tally">${voters.length}</span>`:''}</li>`}).join('');
+}
+$('pl').onclick=e=>{const li=e.target.closest('li.pick');if(!li||!V)return;voteSel=li.dataset.id;sfx.clue();renderGame()};
+let actKey='';
+function actFor(v){
+  const me=pOf(v,v.me),host=v.me===v.host;
+  if(v.phase==='reveal'){const waiting=v.players.some(p=>!p.ready);
+    return host&&v.ready&&waiting?{k:'force',h:`<button class="btn ghost" data-a="force">Start without waiting</button>`}:{k:'',h:''}}
+  if(v.phase==='clue'){
+    if(v.turn===v.me)return{k:'clue'+v.clues.length,h:`<div class="row"><input id="inp" class="txt" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="One word"><button class="btn pri" data-a="clue">Send</button></div>`};
+    const t=pOf(v,v.turn);if(host&&t&&t.kind!=='bot'&&!t.on)return{k:'skip'+v.turn,h:`<button class="btn ghost" data-a="skip">Skip ${esc(t.name)} (offline)</button>`};
+    return{k:'',h:''};
+  }
+  if(v.phase==='vote'){
+    if(me.out)return{k:'',h:''};
+    if(!v.myVote){const s=voteSel&&pOf(v,voteSel);return{k:'vote'+voteSel,h:`<button class="btn pri big" data-a="vote" ${s?'':'disabled'}>${s?`Vote for ${esc(s.name)}`:'Tap a player to vote'}</button>`}}
+    const waitingOn=v.players.filter(p=>!p.out&&!p.voted);
+    if(host&&waitingOn.length&&waitingOn.every(p=>p.kind==='remote'&&!p.on))return{k:'count',h:`<button class="btn ghost" data-a="count">Count the votes now</button>`};
+    return{k:'',h:''};
+  }
+  if(v.phase==='guess'){
+    if(v.last.acc===v.me)return{k:'guess',h:`<div class="row"><input id="inp" class="txt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your guess"><button class="btn pri" data-a="guess">Guess</button></div>`};
+    const a=pOf(v,v.last.acc);if(host&&a&&a.kind!=='bot'&&!a.on)return{k:'giveup',h:`<button class="btn ghost" data-a="giveup">${esc(a.name)} is offline. Skip the guess</button>`};
+    return{k:'',h:''};
+  }
+  if(v.phase==='result')return{k:'next'+v.cycle,h:`<button class="btn teal big" data-a="next">Next clue round</button>`};
+  return{k:'',h:''};
+}
+function renderAct(force){
+  if(!V||V.phase==='lobby')return;const a=actFor(V);
+  if(!force&&a.k===actKey)return;actKey=a.k;busy=false;
+  const el=$('act');const keep=$('inp')?.value||'';el.innerHTML=a.h;
+  const inp=$('inp');if(inp){if(force)inp.value=keep;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.querySelector('[data-a]')?.click()}});setTimeout(()=>inp.focus({preventScroll:true}),60)}
+}
+let busyT=null;function lock(){busy=true;clearTimeout(busyT);busyT=setTimeout(()=>{busy=false},4000)}
+$('act').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||busy||!V)return;const a=b.dataset.a;
+  if(a==='clue'||a==='guess'){const w=$('inp').value.trim();
+    if(a==='clue'){const err=clueProblem(w,V.card&&!V.card.imp?V.card.word:null,V.clues.map(c=>c.w));if(err){toast(err);sfx.bad();$('inp').focus();return}}
+    else if(!w){toast('Type a guess first');return}
+    lock();send({k:a,w});return}
+  if(a==='vote'){if(!voteSel)return;lock();send({k:'vote',t:voteSel});return}
+  send({k:a});
+};
+function renderGame(){
+  const v=V;$('gTitle').textContent=titleFor(v);renderCard();
+  $('st').innerHTML=statusFor(v);$('pl').innerHTML=rowsHTML(v);renderAct();
+  if(v.phase==='reveal'&&!v.ready)showCurtain();else hideCurtain();
+  if(v.phase==='over')showOver();
+}
+$('gMenu').onclick=async()=>{
+  const host=role==='host';
+  const r=await ask({title:'Menu',buttons:[{label:'How to play',val:'rules'},...(host&&V&&V.phase!=='over'?[{label:'End this game',val:'end'}]:[]),{label:host?'Close the game':'Leave the game',cls:'pri',val:'leave'},{label:'Back',cls:'ghost',val:null}]});
+  if(r==='rules')ask({title:'How to play',html:RULES,buttons:[{label:'Got it',cls:'pri',val:1}]});
+  if(r==='end'){send({k:'lobby'})}
+  if(r==='leave'){const ok=await ask({title:host?'Close the game?':'Leave the game?',text:host?'This ends it for everyone.':'You can rejoin with the same code.',buttons:[{label:host?'Close it':'Leave',cls:'pri',val:1},{label:'Stay',val:0}]});if(ok)leave()}
+};
+
+/* curtain: private reveal */
+let curtainStep=0;
+function showCurtain(){
+  let c=$('curtain');if(!c){c=document.createElement('div');c.id='curtain';c.className='curtain';document.body.appendChild(c);curtainStep=0;
+    c.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s==='show'){curtainStep=1;showCurtain()}else if(b.dataset.s==='ok'){send({k:'ready'});c.remove()}}}
+  c.innerHTML=curtainStep===0?`<h1 style="font-size:34px">Shh…</h1><p>Make sure nobody can see your screen.</p><button class="btn pri big" data-s="show" style="min-width:240px">Show my word</button>`
+    :`<div class="wcard${V.card.imp?' imp':''}">${cardHTML(V.card)}</div><p>${V.card.imp?'Don’t give yourself away. Listen to the clues and blend in.':'Give clues that prove you know it, without giving it away.'}</p><button class="btn teal big" data-s="ok" style="min-width:240px">Got it</button>`;
+}
+function hideCurtain(){$('curtain')?.remove()}
+
+/* game over */
+const REASON={tie:'It was a tie, so the imposter slipped away.',wrong:'The crew voted out someone innocent.',stole:'The imposter was caught, but guessed the word!',
+  caught:'The imposter was caught and couldn’t guess the word.',outnumber:'The imposters now match the crew.',time:'Too many rounds. The imposter survived.'};
+function showOver(){
+  const v=V;let o=$('over');
+  if(o&&o.dataset.g==v.gid+':'+v.v)return;
+  const keepMin=o&&o.dataset.gid==v.gid&&o.classList.contains('min');
+  if(!o){o=document.createElement('div');o.id='over';o.className='ovl';document.body.appendChild(o);
+    o.onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const a=b.dataset.o;
+      if(a==='min')o.classList.add('min');else if(a==='max')o.classList.remove('min');else if(a==='leave')leave();else send({k:a})}}
+  o.dataset.g=v.gid+':'+v.v;o.dataset.gid=v.gid;if(!keepMin)o.classList.remove('min');
+  const host=v.me===v.host,myRole=v.reveal.roles[v.me],won=myRole===v.winner,L=v.last||{};
+  const nImp=Object.values(v.reveal.roles).filter(r=>r==='imp').length;
+  let why=REASON[v.reason]||'';if(L.guess&&(v.reason==='stole'||v.reason==='caught'))why+=` They guessed “${esc(L.guess)}”.`;
+  if(v.reason==='wrong'&&L.acc)why=L.acc===v.me?'You were voted out, but you were crew.':`The crew voted out ${nm(v,L.acc)}, who was crew.`;
+  const imps=v.order.filter(id=>v.reveal.roles[id]==='imp').map(id=>nm(v,id)).join(' and ');
+  o.innerHTML=`<div class="sheet">
+    <div class="big ${v.winner}">${v.winner==='imp'?(nImp>1?'Imposters win':'Imposter wins'):'Crew wins'}</div>
+    <div class="you">${won?'You win!':'You lose'}</div>
+    <p>${why}</p>
+    <div class="rv"><small>The word was</small><b>${esc(v.reveal.word)}</b>${v.reveal.decoy?`<small>The imposter’s word</small><b style="color:var(--red)">${esc(v.reveal.decoy)}</b>`:''}<small style="margin-top:6px">${nImp>1?'Imposters':'Imposter'}: ${imps}</small></div>
+    <ul class="res">${[...v.players].sort((a,b)=>b.score-a.score).map(p=>{const k=v.players.indexOf(p),r=v.reveal.roles[p.id],g=v.gain[p.id];
+      return `<li><span class="av" style="--c:${PCOL[k%8]}">${esc(p.name[0].toUpperCase())}</span><span class="nm"><b>${esc(p.name)}${p.id===v.me?' (you)':''}</b></span><span class="badge ${r}">${r==='imp'?'Imposter':'Crew'}</span><span class="pts">${p.score}${g?` <small>+${g}</small>`:''}</span></li>`}).join('')}</ul>
+    ${host?`<button class="btn pri big" data-o="again">Play again</button><div class="row"><button class="btn small" data-o="min">See the clues</button><button class="btn small" data-o="lobby">Change settings</button></div>`
+      :`<p>Waiting for ${esc(pOf(v,v.host)?.name||'the host')} to start the next game…</p><div class="row"><button class="btn small" data-o="min">See the clues</button><button class="btn small ghost" data-o="leave">Leave</button></div>`}
+  </div><div class="minbar"><button class="btn pri big" data-o="max" style="width:100%">Show results</button></div>`;
+}
+function closeOver(){$('over')?.remove()}
+
+window.__imp={get G(){return G},get V(){return V},get code(){return code},act:a=>act(myPid,a),send,W,clueProblem,matchWord,fit,guessCands,
+  addBots(n){for(let i=0;i<n;i++)$('bAddBot').click()},set(k,v){G.set[k]=v;commit()}};
+}
+</script>
+</body>
+</html>
