@@ -161,6 +161,7 @@ body:has(#over.min) .gcol{padding-bottom:90px}
   <p class="sub">Everyone knows the word. Except one of you.</p>
   <label class="fld">Your name<input id="nm" class="txt" maxlength="14" autocomplete="off" placeholder="e.g. John"></label>
   <button id="bCreate" class="btn pri big">Create a game</button>
+  <button id="bSolo" class="btn ghost">Play solo against the computer</button>
   <div class="or">or join one</div>
   <div class="row"><input id="code" class="txt" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bJoin" class="btn">Join</button></div>
   <button id="bResume" class="btn ghost" hidden></button>
@@ -627,7 +628,9 @@ $('bAddBot').onclick=()=>{if(role!=='host'||G.players.length>=MAXP)return;const 
   G.players.push({id:'b'+Math.random().toString(36).slice(2,8),name:nm,kind:'bot',on:true});commit()};
 $('sets').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||role!=='host')return;const k=b.dataset.k;let v=b.dataset.v;if(/^\d+$/.test(v))v=+v;
   G.set[k]=v;store.set('imp.set',G.set);sfx.clue();commit()};
-$('bStart').onclick=()=>{if(role==='host'&&G.players.length>=3)startGame()};
+function fillBots(to){while(G.players.length<to){const used=new Set(G.players.map(p=>p.name));G.players.push({id:'b'+Math.random().toString(36).slice(2,8),name:BOTN.find(n=>!used.has(n))||'Bot '+G.players.length,kind:'bot',on:true})}}
+$('bStart').onclick=()=>{if(role!=='host')return;if(G.players.length<3)fillBots(4);startGame()};
+$('bSolo').onclick=()=>{if(!needName())return;$('homeErr').textContent='';store.del('imp.guest');hostBegin(null);fillBots(4);commit()};
 $('lPlayers').onclick=e=>{const b=e.target.closest('.rm');if(!b||role!=='host')return;const id=b.dataset.id;const c=conns.get(id);if(c){try{c.send({t:'full',why:'full'})}catch{}try{c.close()}catch{}conns.delete(id)}G.players=G.players.filter(p=>p.id!==id);commit()};
 function renderLobbyShell(){
   $('lCode').textContent=code||'····';$('lTitle').textContent=role==='host'?'Your game':'Joining game';
@@ -643,8 +646,8 @@ function renderLobby(v){
   $('sets').innerHTML=SETS.map(s=>{const cur=v.set[s.k],note=s.note&&s.note(cur);
     return `<div class="set"><span>${s.label}</span><div class="seg">${s.opts.map(([val,l])=>`<button data-k="${s.k}" data-v="${val}" class="${val===cur?'on':''}">${l}</button>`).join('')}</div>${note?`<small>${esc(note)}</small>`:''}</div>`}).join('');
   $('bAddBot').disabled=n>=MAXP;
-  $('bStart').disabled=n<3;$('bStart').textContent=n<3?`Need ${3-n} more player${3-n>1?'s':''}`:'Start the game';
-  $('lHint').textContent=host?(n<3?'Invite people, or add computer players. You need at least 3.':`${n} players. Up to ${MAXP}.`):`Waiting for ${v.players[0]?.name||'the host'} to start…`;
+  $('bStart').disabled=false;$('bStart').textContent=n<3?`Start with ${4-n} computer player${4-n>1?'s':''}`:'Start the game';
+  $('lHint').textContent=host?(n<3?'Invite people first, or just start and the computer fills the seats.':`${n} players. Up to ${MAXP}.`):`Waiting for ${v.players[0]?.name||'the host'} to start…`;
 }
 
 /* ---------- game view ---------- */
