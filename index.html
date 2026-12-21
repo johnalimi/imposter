@@ -178,6 +178,7 @@ body:has(#over.min) .gcol{padding-bottom:90px}
   <div id="hostTools" class="row"><button id="bAddBot" class="btn small">+ Add a computer player</button></div>
   <h3>Settings</h3>
   <div id="sets" class="col" style="gap:14px"></div>
+  <div id="aiBox" class="set"></div>
   <button id="bStart" class="btn pri big">Start</button>
   <p id="lHint" class="sub"></p>
 </div></section>
@@ -298,7 +299,7 @@ const cleanName=s=>String(s||'').replace(/[<>]/g,'').trim().slice(0,14);
 $('nm').value=store.get('imp.name')||'';
 $('nm').addEventListener('input',()=>store.set('imp.name',$('nm').value.trim()));
 function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[rnd(A.length)];return s}
-const DEF={imp:1,hint:'cat',rounds:2,mode:'quick',pack:'all'};
+const DEF={imp:1,hint:'cat',rounds:2,mode:'quick',pack:'all',lvl:'medium',ai:true};
 
 /* ---------- host: game engine ---------- */
 const Pl=id=>G.players.find(p=>p.id===id);
@@ -399,7 +400,7 @@ function fit(clue,e){const st=stem(clue);
   if(W[e.partner].set.has(st))return .3;
   if(CATS[e.cat].has(st)||CATCL[e.cat].has(st))return .65;
   if(ALLCL.has(st))return .2;
-  return .5;
+  return .8;
 }
 function impCat(pid){if(G.cfg.hint==='cat')return W[G.wid].cat;if(G.cfg.hint==='decoy')return W[G.did].cat;return null}
 function botClue(pid){
@@ -407,7 +408,7 @@ function botClue(pid){
   const ok=w=>!clueProblem(w,realW(),used)&&!clueProblem(w,decoyW(),[]);
   const E=botBelief(pid);let w=null;
   if(E){let list=E.clues.filter(ok);const first=G.cycle===1&&G.clues.length-G.cyc.start<G.cyc.per;
-    if(first&&list.length>4)list=list.slice(3);if(list.length)w=pick(list)}
+    const lv=G.cfg.lvl;if(lv==='easy'&&list.length>4)list=list.slice(0,4);else if((lv==='hard'||first)&&list.length>4)list=list.slice(3);if(list.length)w=pick(list)}
   else{const others=G.clues.filter(c=>c.pid!==pid).map(c=>c.w);
     if(others.length){const top=guessCands(others,[],impCat(pid)).slice(0,3).filter(x=>x.s>=1);const sc={};
       top.forEach(x=>x.e.clues.forEach((c,j)=>{if(ok(c))sc[c]=(sc[c]||0)+x.s*(.7+j/x.e.clues.length*.6)}));
@@ -422,22 +423,112 @@ function botVote(pid){
   let best=a[0],bs=-1,why='';
   for(const t of a){const cs=G.clues.filter(c=>c.pid===t);let s=.5,worst=null,wf=2;
     if(ref&&cs.length){s=0;for(const c of cs){const f=fit(c.w,ref);s+=1-f;if(f<wf){wf=f;worst=c.w}}s/=cs.length}
-    s+=Math.random()*.3+(cnt[t]||0)*(E?.1:.25);
-    if(s>bs){bs=s;best=t;why=worst&&wf<.5?pick([`“${worst}” doesn’t fit for me`,`Not sure about “${worst}”`,`“${worst}”? Hmm.`,`“${worst}” felt off`]):pick(['Just a hunch','Too safe. Suspicious.','Something’s not right','Gut feeling'])}}
+    s+=Math.random()*({easy:.9,hard:.15}[G.cfg.lvl]||.3)+(cnt[t]||0)*(E?.1:.25);
+    if(s>bs){bs=s;best=t;why=worst&&wf<.5?pick([`“${worst}” doesn’t fit for me`,`Not sure about “${worst}”`,`“${worst}”? Hmm.`,`“${worst}” felt off`]):pick(['Just a hunch','Something’s not right','Gut feeling'])}}
   G.why[pid]=why;castVote(pid,best);
 }
 function botGuess(pid){
   const crew=G.clues.filter(c=>c.pid!==pid).map(c=>c.w),excl=G.cfg.hint==='decoy'?[G.did]:[];
-  const r=guessCands(crew,excl,impCat(pid));const x=Math.random();const ch=r[x<.45?0:x<.7?1:x<.87?2:3]||r[0];
+  const r=guessCands(crew,excl,impCat(pid));const x=Math.random();const t0={easy:.3,hard:.6}[G.cfg.lvl]||.45;const ch=r[x<t0?0:x<t0+.25?1:x<t0+.4?2:3]||r[0];
   makeGuess(pid,ch?ch.e.w:'?');
+}
+/* ---------- AI bots (Claude, called from the host phone only) ---------- */
+const AIURL='https://api.anthropic.com/v1/messages',AIMODEL='claude-haiku-5-5';
+const aiKey=()=>store.get('imp.key')||'';
+let aiDead=false;
+const aiOn=()=>!!(G&&G.cfg&&G.cfg.ai!==false&&aiKey()&&!aiDead);
+async function aiCall(system,user,schema,lvl,key=aiKey()){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const body={model:AIMODEL,max_tokens:lvl==='hard'?3000:500,system,messages:[{role:'user',content:user}],
+      output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:schema,required:Object.keys(schema),additionalProperties:false}}}};
+    if(lvl==='hard')body.thinking={type:'adaptive'};else body.thinking={type:'disabled'};
+    const r=await fetch(AIURL,{method:'POST',signal:ctl.signal,body:JSON.stringify(body),
+      headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});
+    if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}
+    const j=await r.json();if(j.stop_reason!=='end_turn')throw new Error('stop '+j.stop_reason);
+    const t=(j.content||[]).find(b=>b.type==='text');return JSON.parse(t.text);
+  }finally{clearTimeout(to)}
+}
+function aiFail(e){
+  if(e&&(e.status===401||e.status===403)&&!aiDead){aiDead=true;toast('AI key not working. Computer players use the word list.')}
+  else if(e&&e.status===400&&!aiDead){aiDead=true;toast('AI unavailable. Computer players use the word list.')}
+  console.warn('AI fallback:',e&&e.message);
+}
+const STYLE={
+ easy:'You are a casual, beginner player. Your clues are very obvious, often the first thing that comes to mind. When voting you go with a quick gut feeling.',
+ medium:'You are a solid, friendly player. Your clues are clearly linked to the word but not giveaways.',
+ hard:'You are an expert player. As crew, your clues are clever: obviously right to anyone who knows the word, but hard for an outsider to decode, so the imposter can’t work the word out. As the imposter, you study every clue, work out what the word probably is, and give a clue that fits it while staying safe. When voting you look closely at who seems vague, off-topic, or to be copying others.'};
+function aiSystem(pid){
+  const lv=G.cfg.lvl||'medium';
+  return `You are ${Pl(pid).name}, a player in the party word game Imposter, played by friends in Nigeria and the UK.
+Rules: everyone gets the same secret word except the imposter${G.cfg.imp>1?'s':''}. ${G.cfg.hint==='decoy'?'The imposter was secretly given a similar but different word and does not know they are the imposter. ':G.cfg.hint==='cat'?'The imposter is only told the category. ':'The imposter is told nothing. '}Players take turns saying one word linked to the secret word. Crew want to show they know the word without making it so obvious that the imposter can guess it. Then everyone votes for who they think the imposter is. If the imposter is voted out, they get one guess at the word.
+Real people may give clues from any culture, including Nigerian food, slang, brands and places. Judge clues by real-world meaning.
+${STYLE[lv]}`;
+}
+function aiBoard(pid){
+  const name=id=>Pl(id)?.name||'?';const lines=[];
+  for(let c=1;c<=G.cycle;c++){const cs=G.clues.filter(x=>x.c===c);if(cs.length)lines.push(cs.map(x=>`${name(x.pid)}: ${x.w}`).join('\n'))}
+  let out=lines.length?'Clues so far, in order:\n'+lines.join('\n'):'No clues yet. You go first.';
+  if(G.out.length)out+='\nAlready voted out: '+G.out.map(id=>`${name(id)} (${G.roles[id]==='imp'?'was the imposter':'was crew'})`).join(', ');
+  return out;
+}
+function aiSecret(pid){
+  if(G.roles[pid]==='crew'||G.cfg.hint==='decoy')return `Your secret word: ${wordFor(pid).toUpperCase()}${G.cfg.hint==='cat'?` (category: ${W[G.wid].cat})`:''}.`;
+  return `You are the IMPOSTER. You do not know the secret word.${G.cfg.hint==='cat'?` Category: ${W[G.wid].cat}.`:''} Work it out from the others’ clues and blend in.`;
+}
+async function aiClue(pid){
+  const used=G.clues.map(c=>c.w);
+  const ok=w=>!clueProblem(w,realW(),used)&&!clueProblem(w,decoyW(),[]);
+  const imp=G.roles[pid]==='imp'&&G.cfg.hint!=='decoy';
+  const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nWords already said (do not repeat): ${used.join(', ')||'none'}.\nYour turn. Give ONE new word: a single word, no spaces, not the secret word or part of it.${imp?' First write your best guess of the secret word.':''}`;
+  const sch=imp?{word_guess:{type:'string'},clue:{type:'string'}}:{clue:{type:'string'}};
+  const r=await aiCall(aiSystem(pid),user,sch,G.cfg.lvl);
+  const w=String(r.clue||'').trim().replace(/[.!,]+$/,'');
+  if(!ok(w))throw new Error('bad clue '+w);
+  return w;
+}
+async function aiVote(pid){
+  const cands=alive().filter(x=>x!==pid);const names=cands.map(id=>Pl(id).name);
+  const imp=G.roles[pid]==='imp'&&G.cfg.hint!=='decoy';
+  const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nTime to vote. ${imp?'You are the imposter: vote for a crew member that the others are likely to suspect, so you stay safe.':'Who is most likely the imposter? Look for clues that don’t fit the word, are vague, or just echo others.'} You cannot vote for yourself.\nGive a short casual reason (max 8 words) you could say out loud, without revealing the secret word.`;
+  const r=await aiCall(aiSystem(pid),user,{vote:{type:'string',enum:names},reason:{type:'string'}},G.cfg.lvl);
+  const t=cands.find(id=>Pl(id).name===r.vote);if(!t)throw new Error('bad vote');
+  let why=String(r.reason||'').trim().slice(0,70);
+  if(why&&realW()&&new RegExp(realW().split(/\s+/)[0],'i').test(why))why='';
+  return{t,why:why||'Gut feeling'};
+}
+async function aiGuess(pid){
+  const user=`You were the IMPOSTER and got caught.${G.cfg.hint==='cat'?` Category: ${W[G.wid].cat}.`:''}${G.cfg.hint==='decoy'?` You had been given the word ${decoyW().toUpperCase()}, which was close but wrong.`:''}\n\n${aiBoard(pid)}\n\nGuess the crew’s secret word (one or two words). A correct guess still wins.`;
+  const r=await aiCall(aiSystem(pid),user,{guess:{type:'string'}},G.cfg.lvl);
+  const g=String(r.guess||'').trim();if(!g)throw new Error('no guess');return g;
+}
+async function botClueAny(pid){
+  if(aiOn()){const t=pid,n=G.clues.length,gid=G.gid;
+    try{const w=await aiClue(pid);if(G&&G.gid===gid&&G.phase==='clue'&&G.turn===t&&G.clues.length===n){if(giveClue(pid,w))botClue(pid)}return}
+    catch(e){aiFail(e);if(!(G&&G.gid===gid&&G.phase==='clue'&&G.turn===t&&G.clues.length===n))return}}
+  botClue(pid);
+}
+async function botVoteAny(pid){
+  const lv=G.cfg.lvl;
+  if(aiOn()&&!(lv==='easy'&&Math.random()<.3)){const gid=G.gid,cy=G.cycle;
+    try{const r=await aiVote(pid);if(G&&G.gid===gid&&G.phase==='vote'&&G.cycle===cy&&!G.votes[pid]){G.why[pid]=r.why;castVote(pid,r.t)}return}
+    catch(e){aiFail(e);if(!(G&&G.gid===gid&&G.phase==='vote'&&G.cycle===cy&&!G.votes[pid]))return}}
+  botVote(pid);
+}
+async function botGuessAny(pid){
+  if(aiOn()&&G.cfg.lvl!=='easy'){const gid=G.gid,cy=G.cycle;
+    try{const g=await aiGuess(pid);if(G&&G.gid===gid&&G.phase==='guess'&&G.cycle===cy)makeGuess(pid,g);return}
+    catch(e){aiFail(e);if(!(G&&G.gid===gid&&G.phase==='guess'&&G.cycle===cy))return}}
+  botGuess(pid);
 }
 const pend=new Set();
 function tick(){
   if(role!=='host'||!G||G.phase==='lobby')return;const gid=G.gid;
-  const sch=(key,ms,fn)=>{if(pend.has(key))return;pend.add(key);later(ms,()=>{pend.delete(key);if(G&&G.gid===gid)fn()})};
-  if(G.phase==='clue'&&isBot(G.turn)){const t=G.turn,n=G.clues.length;sch('c'+gid+':'+n,1300+rnd(1700),()=>{if(G.phase==='clue'&&G.turn===t&&G.clues.length===n)botClue(t)})}
-  if(G.phase==='vote')for(const id of alive())if(isBot(id)&&!G.votes[id]){const cy=G.cycle;sch('v'+gid+':'+cy+':'+id,2000+rnd(4500),()=>{if(G.phase==='vote'&&G.cycle===cy&&!G.votes[id])botVote(id)})}
-  if(G.phase==='guess'&&isBot(G.last.acc)){const id=G.last.acc,cy=G.cycle;sch('g'+gid+':'+cy,2800+rnd(1500),()=>{if(G.phase==='guess'&&G.cycle===cy)botGuess(id)})}
+  const sch=(key,ms,fn)=>{if(pend.has(key))return;pend.add(key);later(ms,async()=>{try{if(G&&G.gid===gid)await fn()}finally{pend.delete(key)}})};const q=aiOn()?.45:1;
+  if(G.phase==='clue'&&isBot(G.turn)){const t=G.turn,n=G.clues.length;sch('c'+gid+':'+n,(1300+rnd(1700))*q,()=>{if(G.phase==='clue'&&G.turn===t&&G.clues.length===n)return botClueAny(t)})}
+  if(G.phase==='vote')for(const id of alive())if(isBot(id)&&!G.votes[id]){const cy=G.cycle;sch('v'+gid+':'+cy+':'+id,(2000+rnd(4500))*q,()=>{if(G.phase==='vote'&&G.cycle===cy&&!G.votes[id])return botVoteAny(id)})}
+  if(G.phase==='guess'&&isBot(G.last.acc)){const id=G.last.acc,cy=G.cycle;sch('g'+gid+':'+cy,(2800+rnd(1500))*q,()=>{if(G.phase==='guess'&&G.cycle===cy)return botGuessAny(id)})}
 }
 
 /* ---------- host: views ---------- */
@@ -571,11 +662,11 @@ function leave(silent){
 function goto(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
 let toastT=null;
 function toast(m){document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2600)}
-function ask({title,text,html,buttons}){return new Promise(res=>{
+function ask({title,text,html,buttons,pre,read}){return new Promise(res=>{
   const o=document.createElement('div');o.className='ovl dlg';o.style.zIndex=30;
   o.innerHTML=`<div class="sheet">${title?`<h2>${esc(title)}</h2>`:''}${text?`<p>${esc(text)}</p>`:''}${html||''}<div class="btns">${buttons.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
-  o.onclick=e=>{const b=e.target.closest('button[data-i]');if(b){o.remove();res(buttons[+b.dataset.i].val)}else if(e.target===o){o.remove();res(null)}};
-  document.body.appendChild(o)})}
+  o.onclick=e=>{const b=e.target.closest('button[data-i]');if(b){const val=buttons[+b.dataset.i].val,txt=read?read():null;o.remove();res(read&&val!=null?{val,text:txt}:val)}else if(e.target===o){o.remove();res(null)}};
+  document.body.appendChild(o);pre&&pre()})}
 let AC=null;
 function tone(f,d=.12,type='sine',vol=.08,delay=0){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch{}}
 const sfx={turn(){tone(660,.12);tone(880,.2,'sine',.08,.1)},clue(){tone(540,.07,'triangle',.05)},vote(){tone(330,.25,'sawtooth',.035)},
@@ -615,6 +706,8 @@ const SETS=[
  {k:'rounds',label:'Clue rounds before the vote',opts:[[1,'1'],[2,'2'],[3,'3']]},
  {k:'mode',label:'Game type',opts:[['quick','One vote'],['survival','Vote each round']],
   note:v=>v==='quick'?'One vote decides it. A tie means the imposter escapes.':'Whoever is voted out leaves. One more clue round, then vote again.'},
+ {k:'lvl',label:'Computer players',opts:[['easy','Easy'],['medium','Medium'],['hard','Hard']],
+  note:v=>({easy:'Obvious clues, quick guesses, often wrong.',medium:'Solid players.',hard:'Subtle clues, sharp votes, sneaky imposter.'})[v]},
  {k:'pack',label:'Words',opts:[['all','Mixed'],['food','Food'],['animals','Animals'],['places','Places'],['everyday','Everyday'],['naija','Naija']]},
 ];
 function setNet(k,t){netState=k;const n=$('lNet');n.className='net '+(k==='ok'?'ok':k==='bad'?'bad':'');n.textContent=t;$('gDot').className='dot '+(k==='ok'?'':k==='bad'?'bad':'mid')}
@@ -632,6 +725,22 @@ function fillBots(to){while(G.players.length<to){const used=new Set(G.players.ma
 $('bStart').onclick=()=>{if(role!=='host')return;if(G.players.length<3)fillBots(4);startGame()};
 $('bSolo').onclick=()=>{if(!needName())return;$('homeErr').textContent='';store.del('imp.guest');hostBegin(null);fillBots(4);commit()};
 $('lPlayers').onclick=e=>{const b=e.target.closest('.rm');if(!b||role!=='host')return;const id=b.dataset.id;const c=conns.get(id);if(c){try{c.send({t:'full',why:'full'})}catch{}try{c.close()}catch{}conns.delete(id)}G.players=G.players.filter(p=>p.id!==id);commit()};
+function renderAI(host){
+  const b=$('aiBox');b.hidden=!host;if(!host)return;const k=aiKey(),on=k&&G.set.ai!==false;
+  b.innerHTML=`<span>Computer brains</span>`+(k?`<div class="seg"><button data-ai="1" class="${on?'on':''}">Claude AI</button><button data-ai="0" class="${on?'':'on'}">Word list</button></div><small>${on?(aiDead?'The AI key stopped working, so the word list is being used. ':'Computer players think with Claude. Your key is saved on this phone only. '):'Simple word-list players. Free and offline. '}<button class="link" data-ai="key">Change key</button></small>`
+    :`<small>Computer players use a simple word list. Add an Anthropic API key to make them think with Claude (well under a cent a game).</small><button class="btn small" data-ai="key">Add AI key</button>`);
+}
+$('aiBox').onclick=async e=>{const b=e.target.closest('[data-ai]');if(!b||role!=='host')return;const a=b.dataset.ai;
+  if(a==='1'||a==='0'){G.set.ai=a==='1';store.set('imp.set',G.set);sfx.clue();commit();return}
+  const v=await ask({title:'Anthropic API key',html:`<p>Paste a key from console.anthropic.com (API keys). It stays on this phone and is only sent to Anthropic.</p><input id="keyIn" class="txt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" value="">`,
+    buttons:[{label:'Save',cls:'pri',val:'save'},...(aiKey()?[{label:'Remove key',val:'rm'}]:[]),{label:'Cancel',val:null}],
+    pre:()=>{const i=$('keyIn');i&&setTimeout(()=>i.focus(),50)},read:()=>($('keyIn')?.value||'').trim()});
+  if(!v)return;if(v.val==='rm'){store.del('imp.key');aiDead=false;toast('Key removed');commit();return}
+  const key=v.text;if(!/^sk-ant-/.test(key)){toast('That doesn’t look like an Anthropic key');return}
+  toast('Checking the key…');
+  try{const r=await aiCall('Reply with JSON.','Say ok.',{ok:{type:'string'}},'easy',key);store.set('imp.key',key);aiDead=false;G.set.ai=true;store.set('imp.set',G.set);toast('AI connected');commit()}
+  catch(err){toast(err.status===401?'Key not accepted':err.status===429?'Rate limited. Try again in a minute':'Couldn’t reach the AI ('+(err.status||'network')+')')}
+};
 function renderLobbyShell(){
   $('lCode').textContent=code||'····';$('lTitle').textContent=role==='host'?'Your game':'Joining game';
   $('hostTools').hidden=role!=='host';$('bStart').hidden=role!=='host';$('shareRow').hidden=role!=='host';
@@ -645,6 +754,7 @@ function renderLobby(v){
   $('sets').classList.toggle('ro',!host);
   $('sets').innerHTML=SETS.map(s=>{const cur=v.set[s.k],note=s.note&&s.note(cur);
     return `<div class="set"><span>${s.label}</span><div class="seg">${s.opts.map(([val,l])=>`<button data-k="${s.k}" data-v="${val}" class="${val===cur?'on':''}">${l}</button>`).join('')}</div>${note?`<small>${esc(note)}</small>`:''}</div>`}).join('');
+  renderAI(host);
   $('bAddBot').disabled=n>=MAXP;
   $('bStart').disabled=false;$('bStart').textContent=n<3?`Start with ${4-n} computer player${4-n>1?'s':''}`:'Start the game';
   $('lHint').textContent=host?(n<3?'Invite people first, or just start and the computer fills the seats.':`${n} players. Up to ${MAXP}.`):`Waiting for ${v.players[0]?.name||'the host'} to start…`;
