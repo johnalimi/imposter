@@ -508,7 +508,7 @@ function aiSystem(pid){
   return `You are ${Pl(pid).name}, a player in the party word game Imposter, played by friends in Nigeria and the UK.
 Rules: everyone gets the same secret word except the imposter${G.cfg.imp>1?'s':''}. ${G.cfg.hint==='decoy'?'The imposter knows they are the imposter and is given a hint: a similar but different word. ':G.cfg.hint==='cat'?'The imposter is only told the category. ':'The imposter is told nothing. '}Players take turns giving a clue of one or two words linked to the secret word. Crew want to show they know the word without making it so obvious that the imposter can guess it. Then everyone votes for who they think the imposter is${G.cfg.imp>1?' (while two imposters are hiding, each player names two people)':''}. A caught imposter gets one guess at the word.
 Real people may give clues from any culture, including Nigerian food, slang, brands and places. Judge clues by real-world meaning.
-Good players give lateral, risky clues on purpose: nicknames, slang, history, famous events, songs, wordplay, inside references (for South Africa: braai, rainbow, load shedding; for London: mind the gap). Before deciding a clue doesn't fit, always work out how it could connect.
+When reading other players' clues: good players give lateral, risky clues on purpose: nicknames, slang, history, famous events, songs, wordplay (for South Africa: braai, rainbow, load shedding; for London: mind the gap). Before deciding a clue doesn't fit, always work out how it could connect.
 ${STYLE[lv]}`;
 }
 function aiBoard(pid){
@@ -531,18 +531,20 @@ function giveaway(w,guess){
   const sl=W[G.wid].clues.slice(0,strongN(W[G.wid],3)),strong=new Set(sl.map(stem)),whole=norm(w);
   return words(w).some(x=>strong.has(stem(x)))||sl.some(c=>stem(c)===stem(whole)||(norm(c).length>=5&&whole.includes(norm(c))));
 }
-/* the imposter hears EVERY clue, so judge the new clue together with all the clues said so far */
+/* the no-peek judge: guesses the word from each new clue ON ITS OWN, and from all the clues so far plus it */
 async function aiJudge(prev,clues){
   const cat=G.cfg.hint==='cat'?W[G.wid].cat:null,hint=G.cfg.hint==='decoy'?decoyW():null;
+  const rows=[],keys=[];const add=(k,t)=>{keys.push(k);rows.push(`${rows.length+1}. ${t}`)};
+  if(prev.length)add('base','All the clues so far, nothing new.');
+  clues.forEach((c,i)=>{add('a'+i,`Only this one clue, ignoring the others: ${c}`);if(prev.length)add('c'+i,`All the clues so far, plus: ${c}`)});
   const user=`You are the imposter in the party word game Imposter. You do NOT know the secret word.${cat?` The category is ${cat}.`:''}${hint?` Your hint word is ${hint.toUpperCase()}: the secret word is similar to it, but not it.`:''}
 Clues said so far: ${prev.length?prev.join(', '):'none yet'}.
-For each numbered situation below, give your 3 best guesses for the secret word, most likely first. Use ALL the clues together. Think about what they have in common: objects, places, nicknames, landmarks, food, people, slang.
-0. Only the clues said so far.
-${clues.map((c,i)=>`${i+1}. The clues so far, plus the new clue: ${c}`).join('\n')}`;
+For each numbered situation, give your 3 best guesses for the secret word, most likely first. Think about what the clue points to: objects, places, nicknames, teams, landmarks, food, people, slang.
+${rows.join('\n')}`;
   const r=await aiCall('You are a sharp word-game player. Reply with JSON.',user,
     {judged:{type:'array',items:{type:'object',properties:{situation:{type:'integer'},guesses:{type:'array',items:{type:'string'}}},required:['situation','guesses'],additionalProperties:false}}},'medium');
   const J=Array.isArray(r.judged)?r.judged:[];
-  return k=>(J.find(x=>x.situation===k)||J[k]||{}).guesses||[];
+  return k=>{const n=keys.indexOf(k);if(n<0)return[];return(J.find(x=>x.situation===n+1)||J[n]||{}).guesses||[]};
 }
 async function aiClue(pid){
   const used=G.clues.map(c=>c.w);
@@ -558,24 +560,41 @@ async function aiClue(pid){
   const knows=G.cfg.hint==='cat'?` The imposter also knows the category (${W[G.wid].cat}), so a clue that singles the word out within that category is a giveaway.`:G.cfg.hint==='decoy'?' The imposter has been given a similar word as a hint, so they are already close: stay subtle.':'';
   const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nClues already said (do not repeat): ${used.join(', ')||'none'}.
 Your turn. ${rule}
-The imposter is listening and wins if they work out the word.${knows} Never give: a synonym or a type of the thing (for COMB: afro pick), a definition of what it does (detangles), what it looks like (teeth), famous landmarks, signature dishes, famous people, brand names, or the first thing anyone would say. Instead give something around the edges that a person who knows the word will recognise: a place you'd find it, a moment you use it, a person who uses it, a feeling or memory linked to it. Also look at the clues already given: if together they already point at the word, be even more sideways.
-Before choosing, write 3 possible clues. For each, write what a smart stranger who heard all the clues so far plus that one would guess the secret word is. Then pick a clue where the stranger would most likely guess wrong, but anyone who knows the word would see it fits.`;
-  const sch={options:{type:'array',items:{type:'object',properties:{clue:{type:'string'},stranger_guess:{type:'string'}},required:['clue','stranger_guess'],additionalProperties:false}},pick:{type:'string'}};
-  const r=await aiCall(aiSystem(pid),user,sch,G.cfg.lvl);
-  const opts=(Array.isArray(r.options)?r.options:[]).map(o=>({w:clean(o.clue),g:String(o.stranger_guess||'')}));
-  const pickW=clean(r.pick),chosen=opts.find(o=>norm(o.w)===norm(pickW))||{w:pickW,g:''};
-  const seen=new Set(),cands=[chosen,...opts].filter(o=>{const k=norm(o.w);if(!o.w||seen.has(k)||!one(o.w)||!ok(o.w)||giveaway(o.w,o.g))return false;seen.add(k);return true});
-  if(!cands.length)throw new Error('giveaway clue '+pickW);
-  let J=null;try{J=await aiJudge(used,cands.map(o=>o.w))}catch(e){aiFail(e)}
-  if(!J)return cands[0].w;
-  const K={easy:1,medium:2,hard:3}[G.cfg.lvl]||2,real=realW(),rt=words(real).map(stem);
+The imposter is listening and wins if they work out the word.${knows} Never give: a synonym or a type of the thing (for COMB: afro pick; for DUCK: mallard), a definition of what it does (detangles), what it looks like (teeth), its most famous partner or setting (for DUCK: bread, pond), famous landmarks, signature dishes, famous people, brand names, or the first thing anyone would say. Instead give something around the edges: a place you'd find it, a moment you use it, a person who uses it, a feeling or memory linked to it.
+But the clue MUST clearly fit: anyone who knows the word should see the link straight away. Random or far-fetched clues (slang or local places with no real link to this word) get you voted out as the imposter.
+Write 5 possible clues. For each, write the link to the secret word in a few words, and what a smart stranger who heard all the clues so far plus that one would guess the secret word is. Then pick the best: clearly linked, but the stranger would most likely guess wrong.`;
+  const sch={options:{type:'array',items:{type:'object',properties:{clue:{type:'string'},link:{type:'string'},stranger_guess:{type:'string'}},required:['clue','link','stranger_guess'],additionalProperties:false}},pick:{type:'string'}};
+  const tried=new Set();
+  const keep=o=>{const k=norm(o.w);if(!o.w||tried.has(k)||!one(o.w)||!ok(o.w)||giveaway(o.w,o.g))return false;tried.add(k);return true};
+  const gen=async extra=>{const r=await aiCall(aiSystem(pid),user+extra,sch,G.cfg.lvl);
+    const opts=(Array.isArray(r.options)?r.options:[]).map(o=>({w:clean(o.clue),g:String(o.stranger_guess||'')}));
+    const pickW=clean(r.pick),chosen=opts.find(o=>norm(o.w)===norm(pickW))||{w:pickW,g:''};
+    return[chosen,...opts].filter(keep)};
+  /* how far down the judge's guesses the word must be. Countries and cities are narrow, so one notch looser */
+  const place=['Country','City'].includes(W[G.wid].cat);
+  const K=Math.max(1,({easy:1,medium:2,hard:3}[G.cfg.lvl]||2)-(place?1:0)),real=realW(),rt=words(real).map(stem);
   const hit=g=>matchWord(g,real)||words(g).some(x=>rt.includes(stem(x)));
   const rank=gs=>{const i=gs.findIndex(hit);return i<0?99:i};
-  const base=rank(J(0)),sc=cands.map((o,i)=>({w:o.w,r:rank(J(i+1))}));
-  const safe=sc.find(x=>x.r>=K);if(safe)return safe.w;
-  /* the earlier clues already gave it away: just don't make it worse */
-  if(base<K){const best=[...sc].sort((a,b)=>b.r-a.r)[0];if(best.r>=base)return best.w}
-  throw new Error('judge says giveaway');
+  const pool=[];let base=99,extra='';
+  /* up to 2 rounds of AI ideas, then the word list's quieter clues, each checked by the no-peek judge */
+  for(let round=0;round<3;round++){
+    let cands;
+    if(round<2)cands=await gen(extra);
+    else{const E=W[G.wid],top=new Set(E.clues.slice(0,strongN(E,3)));cands=shuffle(E.clues.filter(c=>!top.has(c)).map(c=>({w:c,g:''}))).filter(keep).slice(0,3)}
+    if(!cands.length)continue;
+    let J=null;try{J=await aiJudge(used,cands.map(o=>o.w))}catch(e){aiFail(e)}
+    if(!J)return cands[0].w;
+    base=used.length?rank(J('base')):99;
+    /* a clue must never name the word on its own; and unless the word is already out, it must not tip the whole set over */
+    const sc=cands.map((o,i)=>{const alone=rank(J('a'+i)),cum=used.length?rank(J('c'+i)):alone;
+      return{w:o.w,alone,r:base===0?alone:Math.min(alone,cum),top:(alone<K?J('a'+i):J('c'+i))[0]||'?'}});pool.push(...sc);
+    if(window.__dbg)console.debug('judge',JSON.stringify({word:realW(),round,base,sc}));
+    const safe=sc.find(x=>x.r>=K);if(safe)return safe.w;
+    extra=`\n\nYour last ideas were too revealing: ${sc.map(x=>`${x.w} (a stranger then guessed ${String(x.top).toUpperCase()})`).join(', ')}. Give 5 NEW clues that are more sideways, but still clearly linked.`;
+  }
+  if(!pool.length)throw new Error('giveaway clue');
+  const best=pool.reduce((a,x)=>x.r>a.r||(x.r===a.r&&x.alone>a.alone)?x:a,pool[0]);if(window.__dbg)console.debug('forced',best.w);
+  return best.w;
 }
 async function aiVote(pid){
   const cands=alive().filter(x=>x!==pid);const names=cands.map(id=>Pl(id).name);
