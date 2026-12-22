@@ -115,7 +115,7 @@ input.txt:focus{border-color:var(--gold);outline:0}
 @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
 .vby{font-size:14px;color:#ffb4c0;font-weight:700}
 .why{font-size:14px;color:var(--mut);font-style:italic}
-.tally{flex:none;min-width:34px;height:34px;border-radius:10px;background:var(--red);display:grid;place-items:center;font-weight:800}
+.tally{flex:none;min-width:34px;height:34px;padding:0 9px;border-radius:10px;background:var(--red);display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800}.tally small{font-size:11px;font-weight:600;opacity:.9}
 .act{position:sticky;bottom:0;display:flex;flex-direction:column;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,var(--bg3) 30%)}
 .act:empty{display:none}
 .act .wait{text-align:center;color:var(--mut);font-weight:600}
@@ -347,7 +347,7 @@ function startGame(){
   G.roles=Object.fromEntries(ids.map(id=>[id,imps.includes(id)?'imp':'crew']));
   const st=rnd(ids.length);G.order=[...ids.slice(st),...ids.slice(0,st)];
   G.gid=(G.gid||0)+1;G.phase='reveal';G.ready={};G.players.forEach(p=>{if(p.kind==='bot')G.ready[p.id]=1});
-  G.clues=[];G.out=[];G.cycle=0;G.votes={};G.why={};G.last=null;G.winner=null;G.reason=null;G.queue=[];G.turn=null;G.cyc=null;G.gain={};
+  G.clues=[];G.out=[];G.cycle=0;G.votes={};G.why={};G.last=null;G.winner=null;G.reason=null;G.queue=[];G.turn=null;G.cyc=null;G.gain={};G.sharp={};
   commit();checkReady();
 }
 function checkReady(){if(G.phase==='reveal'&&G.players.every(p=>G.ready[p.id]))startCycle()}
@@ -381,6 +381,8 @@ function resolve(){
   let accs=ranked.slice(0,k);
   if(ranked.length>k&&tally[ranked[k]]===tally[ranked[k-1]]){const edge=tally[ranked[k-1]];accs=accs.filter(id=>tally[id]>edge)}
   G.last={votes:{...G.votes},tally,why:{...G.why},cycle:G.cycle,slots:k,accs,gq:[],guesses:{}};
+  /* crew who voted for a real imposter earn a bonus point, even if the crew loses */
+  G.sharp=G.sharp||{};for(const v of a)if(G.roles[v]==='crew'&&(G.votes[v]||[]).some(t=>G.roles[t]==='imp'))G.sharp[v]=1;
   if(!accs.length){G.last.tie=true;if(G.cfg.mode==='quick')return finish('imp','tie');G.phase='result';return afterCheck()}
   const left=impsLeft();
   accs.forEach(id=>G.out.push(id));
@@ -407,7 +409,7 @@ function makeGuess(pid,w){
 }
 function finish(win,reason){
   G.phase='over';G.winner=win;G.reason=reason;G.turn=null;G.gain={};
-  for(const p of G.players){const r=G.roles[p.id];const g=win==='imp'&&r==='imp'?2:win==='crew'&&r==='crew'?1:0;if(g){p.score=(p.score||0)+g;G.gain[p.id]=g}}
+  for(const p of G.players){const r=G.roles[p.id];const g=(win==='imp'&&r==='imp'?2:win==='crew'&&r==='crew'?1:0)+(r==='crew'&&G.sharp&&G.sharp[p.id]?1:0);if(g){p.score=(p.score||0)+g;G.gain[p.id]=g}}
   commit();
 }
 function act(pid,a){
@@ -563,6 +565,10 @@ ${rows.join('\n')}`;
   const J=Array.isArray(r.judged)?r.judged:[];
   return k=>{const n=keys.indexOf(k);if(n<0)return[];return(J.find(x=>x.situation===n+1)||J[n]||{}).guesses||[]};
 }
+/* clues the computer crew used in recent games on this device, so they don't keep repeating favourites */
+const STOCK=new Set(['sunday','weekend','family','delicious','home','everyday']);
+const recentAI=()=>{const r=store.get('imp.recent');return Array.isArray(r)?r:[]};
+const rememberAI=w=>{const r=recentAI().filter(x=>x!==norm(w));r.push(norm(w));store.set('imp.recent',r.slice(-40))};
 const isName=w=>Object.keys(G.roles).some(id=>norm(Pl(id)?.name)===norm(w));
 async function aiClue(pid){
   const used=G.clues.map(c=>c.w);
@@ -583,11 +589,12 @@ async function aiClue(pid){
   const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nClues already said (do not repeat): ${used.join(', ')||'none'}.
 Your turn. ${rule}
 The imposter is listening and wins if they work out the word.${knows} Never give: a synonym or a type of the thing (for COMB: afro pick; for DUCK: mallard), a definition of what it does (detangles), what it looks like (teeth), its most famous partner or setting (for DUCK: bread, pond), famous landmarks, signature dishes, famous people, brand names, or the first thing anyone would say.${placeRule} Instead give something around the edges: a place you'd find it, a moment you use it, a person who uses it, a feeling or memory linked to it.
-But the clue MUST clearly fit: anyone who knows the word should see the link within a second. Too cryptic is as bad as too obvious: if the link takes more than a few words to explain, or only you would see it, the crew will think YOU are the imposter. Aim for the middle. Example for COMB: good = barber, parting, pocket; too obvious = afro pick, teeth, hair; too cryptic = Sunday, perch, mirror. Random clues (slang or local places with no real link to this word) also get you voted out.
-Write 5 possible clues. For each, write the link to the secret word in a few words, and what a smart stranger who heard all the clues so far plus that one would guess the secret word is. Then pick the best: clearly linked, but the stranger would most likely guess wrong.`;
+But the clue MUST clearly fit: anyone who knows the word should see the link within a second. Too cryptic is as bad as too obvious: if the link takes more than a few words to explain, or only you would see it, the crew will think YOU are the imposter. Aim for the middle. Example for COMB: good = barber, parting, pocket; too obvious = afro pick, teeth, hair; too cryptic = perch, attic, mirror. Avoid stock clues that fit almost anything (weekend, family, delicious, home). Random clues (slang or local places with no real link to this word) also get you voted out.
+${recentAI().length?`Do not use any clue from recent games: ${recentAI().slice(-20).join(', ')}. `:''}Write 5 possible clues. For each, write the link to the secret word in a few words, and what a smart stranger who heard all the clues so far plus that one would guess the secret word is. Then pick the best: clearly linked, but the stranger would most likely guess wrong.`;
   const sch={options:{type:'array',items:{type:'object',properties:{clue:{type:'string'},link:{type:'string'},stranger_guess:{type:'string'}},required:['clue','link','stranger_guess'],additionalProperties:false}},pick:{type:'string'}};
   const tried=new Set();
-  const keep=o=>{const k=norm(o.w);if(!o.w||tried.has(k)||!one(o.w)||!ok(o.w)||giveaway(o.w,o.g))return false;tried.add(k);return true};
+  const old=new Set(recentAI());
+  const keep=o=>{const k=norm(o.w);if(!o.w||tried.has(k)||STOCK.has(k)||old.has(k)||!one(o.w)||!ok(o.w)||giveaway(o.w,o.g))return false;tried.add(k);return true};
   const gen=async extra=>{const r=await aiCall(aiSystem(pid),user+extra,sch,G.cfg.lvl);
     const opts=(Array.isArray(r.options)?r.options:[]).map(o=>({w:clean(o.clue),g:String(o.stranger_guess||'')}));
     const pickW=clean(r.pick),chosen=opts.find(o=>norm(o.w)===norm(pickW))||{w:pickW,g:''};
@@ -641,7 +648,7 @@ async function aiGuess(pid){
 }
 async function botClueAny(pid){
   if(aiOn()){const t=pid,n=G.clues.length,gid=G.gid;
-    try{const w=await aiClue(pid);if(G&&G.gid===gid&&G.phase==='clue'&&G.turn===t&&G.clues.length===n){if(giveClue(pid,w))botClue(pid)}return}
+    try{const w=await aiClue(pid);if(G&&G.gid===gid&&G.phase==='clue'&&G.turn===t&&G.clues.length===n){if(G.roles[pid]==='crew')rememberAI(w);if(giveClue(pid,w))botClue(pid)}return}
     catch(e){aiFail(e);if(!(G&&G.gid===gid&&G.phase==='clue'&&G.turn===t&&G.clues.length===n))return;return botClue(pid,/giveaway/.test(e&&e.message))}}
   botClue(pid);
 }
@@ -976,7 +983,7 @@ function rowsHTML(v){
       ${cl.length||turn?`<div class="clues">${cl.map((c,j)=>`<span class="chip${newest&&j===cl.length-1&&v.phase==='clue'?' new':''}">${esc(c.w)}</span>`).join('')}${turn?'<span class="chip typing"><i></i><i></i><i></i></span>':''}</div>`:''}
       ${voters.length?`<div class="vby">Voted by ${voters.join(', ')}</div>`:''}
       ${why&&vt?`<div class="why">${esc(why)} → voted ${vt.map(x=>nml(v,x)).join(' and ')}</div>`:''}</div>
-      ${voters.length?`<span class="tally">${voters.length}</span>`:''}</li>`}).join('');
+      ${voters.length?`<span class="tally">${voters.length}<small>vote${voters.length>1?'s':''}</small></span>`:''}</li>`}).join('');
 }
 $('pl').onclick=e=>{const li=e.target.closest('li.pick');if(!li||!V)return;const id=li.dataset.id,k=V.slots||1;
   if(voteSel.includes(id))voteSel=voteSel.filter(x=>x!==id);else{voteSel=[...voteSel,id];if(voteSel.length>k)voteSel=voteSel.slice(-k)}
@@ -1073,6 +1080,7 @@ function showOver(){
     <div class="rv"><small>The word was</small><b>${esc(v.reveal.word)}</b>${v.reveal.decoy?`<small>The imposter’s hint</small><b style="color:var(--red)">${esc(v.reveal.decoy)}</b>`:''}<small style="margin-top:6px">${nImp>1?'Imposters':'Imposter'}: ${imps}</small></div>
     <ul class="res">${[...v.players].sort((a,b)=>b.score-a.score).map(p=>{const k=v.players.indexOf(p),r=v.reveal.roles[p.id],g=v.gain[p.id];
       return `<li><span class="av" style="--c:${PCOL[k%8]}">${esc(p.name[0].toUpperCase())}</span><span class="nm"><b>${esc(p.name)}${p.id===v.me?' (you)':''}</b></span><span class="badge ${r}">${r==='imp'?'Imposter':'Crew'}</span><span class="pts">${p.score}${g?` <small>+${g}</small>`:''}</span></li>`}).join('')}</ul>
+    <p class="note" style="font-size:13px;opacity:.75;margin:4px 0 10px">Imposter wins: +2 for each imposter. Crew wins: +1 for each crew member. Plus +1 for every crew member who voted for the imposter, win or lose.</p>
     ${host?`<button class="btn pri big" data-o="again">Play again</button><div class="row"><button class="btn small" data-o="min">See the clues</button><button class="btn small" data-o="lobby">Change settings</button></div>`
       :`<p>Waiting for ${esc(pOf(v,v.host)?.name||'the host')} to start the next game…</p><div class="row"><button class="btn small" data-o="min">See the clues</button><button class="btn small ghost" data-o="leave">Leave</button></div>`}
   </div><div class="minbar"><button class="btn pri big" data-o="max" style="width:100%">Show results</button></div>`;
