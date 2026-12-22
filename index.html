@@ -481,16 +481,24 @@ const AIURL='https://api.anthropic.com/v1/messages',AIMODEL='claude-haiku-5-5';
 const aiKey=()=>store.get('imp.key')||'';
 let aiDead=false;
 const aiOn=()=>!!(G&&G.cfg&&G.cfg.ai!==false&&aiKey()&&!aiDead);
-async function aiCall(system,user,schema,lvl,key=aiKey()){
-  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
+/* model per level. Tested 22 Dec 2026: Sonnet on Medium gave about the same giveaway and weak-clue rates as Haiku at ~20x the cost, so all levels stay on Haiku. Swap a level to 'claude-sonnet-5-5' or 'claude-opus-5-5' here to upgrade it. */
+const MODELS={easy:'claude-haiku-5-5',medium:'claude-haiku-5-5',hard:'claude-haiku-5-5'};
+const modelFor=lvl=>store.get('imp.model')||MODELS[lvl]||MODELS.medium;
+async function aiCall(system,user,schema,lvl,key=aiKey(),opt={}){
+  const model=modelFor(lvl),opus=/opus/.test(model),sonnet=/sonnet/.test(model);
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),opus?45000:sonnet?30000:15000);
   try{
-    const body={model:AIMODEL,max_tokens:lvl==='hard'?3000:900,system,messages:[{role:'user',content:user}],
-      output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:schema,required:Object.keys(schema),additionalProperties:false}}}};
-    if(lvl==='hard')body.thinking={type:'adaptive'};else body.thinking={type:'disabled'};
+    const think=lvl==='hard'&&!opt.judge;
+    const body={model,max_tokens:opus?4000:think?3000:1200,system,messages:[{role:'user',content:user}],
+      output_config:{effort:opus&&!opt.judge?'medium':'low',format:{type:'json_schema',schema:{type:'object',properties:schema,required:Object.keys(schema),additionalProperties:false}}}};
+    /* Opus always thinks (effort sets how much); Sonnet turns it off with between_tools; Haiku with disabled */
+    if(sonnet)body.thinking=think?{type:'adaptive'}:{type:'between_tools'};else if(!opus)body.thinking=think?{type:'adaptive'}:{type:'disabled'};
     const r=await fetch(AIURL,{method:'POST',signal:ctl.signal,body:JSON.stringify(body),
       headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});
     if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}
-    const j=await r.json();if(j.stop_reason!=='end_turn')throw new Error('stop '+j.stop_reason);
+    const j=await r.json();
+    if(j.usage){const u=window.__aiUse=window.__aiUse||{};const m=u[model]=u[model]||{in:0,out:0,calls:0};m.in+=j.usage.input_tokens||0;m.out+=j.usage.output_tokens||0;m.calls++}
+    if(j.stop_reason!=='end_turn')throw new Error('stop '+j.stop_reason);
     const t=(j.content||[]).find(b=>b.type==='text');return JSON.parse(t.text);
   }finally{clearTimeout(to)}
 }
@@ -542,7 +550,7 @@ Clues said so far: ${prev.length?prev.join(', '):'none yet'}.
 For each numbered situation, give your 3 best guesses for the secret word, most likely first. Think about what the clue points to: objects, places, nicknames, teams, landmarks, food, people, slang.
 ${rows.join('\n')}`;
   const r=await aiCall('You are a sharp word-game player. Reply with JSON.',user,
-    {judged:{type:'array',items:{type:'object',properties:{situation:{type:'integer'},guesses:{type:'array',items:{type:'string'}}},required:['situation','guesses'],additionalProperties:false}}},'medium');
+    {judged:{type:'array',items:{type:'object',properties:{situation:{type:'integer'},guesses:{type:'array',items:{type:'string'}}},required:['situation','guesses'],additionalProperties:false}}},G.cfg.lvl,undefined,{judge:true});
   const J=Array.isArray(r.judged)?r.judged:[];
   return k=>{const n=keys.indexOf(k);if(n<0)return[];return(J.find(x=>x.situation===n+1)||J[n]||{}).guesses||[]};
 }
