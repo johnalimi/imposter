@@ -997,7 +997,7 @@ const SETS=[
  {k:'pack',label:'Words',opts:[['all','Mixed'],['food','Food'],['animals','Animals'],['places','Places'],['everyday','Everyday'],['naija','Naija'],['countries','Countries'],['cities','Cities']]},
 ];
 function setNet(k,t){netState=k;const n=$('lNet');n.className='net '+(k==='ok'?'ok':k==='bad'?'bad':'');n.textContent=t;$('gDot').className='dot '+(k==='ok'?'':k==='bad'?'bad':'mid')}
-function inviteURL(){return location.href.split(/[?#]/)[0]+'?join='+code}
+function inviteURL(){try{if(window.parent!==window&&window.parent.__hubLink)return window.parent.__hubLink('imposter',code)}catch(e){}return location.href.split(/[?#]/)[0]+'?join='+code}
 $('bShare').onclick=async()=>{const url=inviteURL(),text=`Join my Imposter game. Code: ${code}`;
   if(navigator.share){try{await navigator.share({title:'Imposter',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}copyLink()};
 $('bCopy').onclick=()=>copyLink();
