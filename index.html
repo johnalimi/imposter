@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Imposter</title>
-<meta name="description" content="A word game for phones. Everyone gets the secret word except the imposter. Give one-word clues, then vote.">
+<meta name="description" content="A word game for phones. Everyone gets the secret word except the imposter. Give one- or two-word clues, then vote.">
 <meta name="theme-color" content="#140b2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -202,7 +202,7 @@ const rnd=n=>Math.floor(Math.random()*n);
 const pick=a=>a[rnd(a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
-const PREFIX='jaimp-v1-',PROTO=1,MAXP=8;
+const PREFIX='jaimp-v1-',PROTO=2,MAXP=8;
 const PCOL=['#ff8fa3','#74c0fc','#ffd43b','#b197fc','#63e6be','#ffa94d','#f783ac','#a9e34b'];
 const BOTN=['Tunde','Kemi','Femi','Ada','Zara','Chidi','Bola','Ngozi','Segun','Amaka'];
 
@@ -257,13 +257,37 @@ naija|Food|amala:ewedu,gbegiri,ibadan,brown,dark,yam,swallow,soft,flour,soup,abu
 naija|Event|owambe:asoebi,gele,spray,lace,party,dance,money,jollof,music,saturday,dj,celebrant|concert:stage,artist,tickets,live,crowd,music,lights,sing,dance,loud,headliner,encore
 naija|Object|generator:nepa,petrol,noise,smoke,fuel,loud,light,power,backup,outage,diesel,gen|inverter:solar,battery,quiet,charge,power,backup,light,nepa,outage,electricity,panels,silent
 naija|Clothing|gele:headtie,stiff,tie,women,head,party,colourful,owambe,fabric,asoebi,big,tall|agbada:flowing,robe,embroidery,wide,men,cap,party,owambe,fabric,big,royal,sleeves
+countries|Country|nigeria:naija,jollof,lagos,abuja,naira,afrobeats,nollywood,eagles,oil,green,africa,big|ghana:accra,kente,cedi,blackstars,cocoa,akwaaba,waakye,shito,gold,jollof,africa,coast
+countries|Country|france:eiffel,baguette,croissant,louvre,bonjour,paris,riviera,french,wine,cheese,fashion,europe|italy:colosseum,gondola,venice,ciao,rome,boot,vespa,italian,pizza,pasta,fashion,europe
+countries|Country|america:stars,stripes,hollywood,texas,washington,yankee,dollar,president,nfl,burgers,eagle,states|canada:maple,moose,hockey,toronto,syrup,mounties,loonie,vancouver,niagara,polite,snow,cold
+countries|Country|england:london,bigben,thames,queen,king,pounds,pubs,threelions,british,tea,rain,football|ireland:dublin,guinness,shamrock,leprechaun,stpatrick,celtic,clover,potatoes,irish,green,pub,rain
+countries|Country|japan:tokyo,sushi,anime,samurai,yen,kimono,fuji,ninja,sumo,cherryblossom,asia,island|china:beijing,greatwall,panda,yuan,chopsticks,mandarin,dumplings,lantern,kungfu,dragon,asia,huge
+countries|Country|brazil:samba,carnival,rio,neymar,pele,amazon,favela,portuguese,coffee,beaches,football,yellow|argentina:tango,messi,maradona,buenosaires,patagonia,steak,andes,peso,beef,wine,football,blue
+countries|Country|egypt:pyramids,pharaoh,nile,cairo,mummy,sphinx,cleopatra,ancient,camel,desert,sand,africa|morocco:marrakech,casablanca,tagine,souk,couscous,atlas,sahara,rabat,mint,camel,desert,africa
+countries|Country|kenya:nairobi,maasai,mombasa,shilling,swahili,marathon,safari,runners,savannah,wildlife,tea,africa|south africa:mandela,johannesburg,capetown,springboks,braai,rand,apartheid,diamonds,rugby,safari,table,africa
+countries|Country|india:delhi,mumbai,bollywood,taj,ganges,saree,curry,rupee,cricket,spices,yoga,elephant|pakistan:karachi,lahore,islamabad,urdu,biryani,k2,cricket,rupee,kebab,mountains,spices,green
+countries|Country|spain:madrid,barcelona,paella,flamenco,tapas,siesta,sangria,bullfight,spanish,ole,beach,sunny|portugal:lisbon,ronaldo,porto,fado,algarve,sardines,tiles,pasteis,portuguese,surf,beach,europe
+countries|Country|germany:berlin,oktoberfest,autobahn,pretzel,sausage,bmw,mercedes,german,beer,wall,euro,efficient|netherlands:amsterdam,tulips,windmills,clogs,canals,dutch,holland,bikes,cheese,orange,flat,europe
+countries|Country|mexico:tacos,sombrero,tequila,mariachi,burrito,cancun,aztec,nachos,peso,spanish,chilli,desert|jamaica:reggae,marley,bolt,kingston,jerk,dancehall,patois,rum,caribbean,island,beach,yellow
+cities|City|london:bigben,thames,tube,buckingham,westminster,redbus,eye,pounds,fog,uk,capital,rain|paris:eiffel,louvre,seine,croissant,baguette,metro,romance,france,lights,fashion,capital,museum
+cities|City|new york:timessquare,brooklyn,manhattan,broadway,liberty,yankees,bigapple,yellowcab,subway,skyscrapers,statue,pizza|los angeles:hollywood,beverly,santamonica,lakers,freeway,california,celebs,palm,disney,sunshine,traffic,beach
+cities|City|dubai:burjkhalifa,mall,dirham,shopping,uae,sheikh,gold,luxury,skyscrapers,expensive,desert,heat|abu dhabi:formula1,falcon,ferrari,mosque,uae,sheikh,oil,capital,louvre,luxury,desert,heat
+cities|City|tokyo:shibuya,shinjuku,japan,sushi,anime,yen,neon,robots,cherryblossom,olympics,metro,crowded|seoul:kpop,kimchi,gangnam,korea,bts,samsung,bibimbap,dramas,skincare,won,neon,metro
+cities|City|rome:colosseum,vatican,pope,trevi,gladiator,romans,julius,italy,pasta,pizza,ancient,capital|athens:acropolis,parthenon,zeus,greece,gods,democracy,olives,feta,olympics,ruins,ancient,capital
+cities|City|accra:osu,labadi,makola,kenkey,trotro,cedi,ghana,detty,december,jollof,beach,capital|nairobi:matatu,kibera,westlands,maasai,kenya,shilling,swahili,giraffe,safari,marathon,traffic,capital
+cities|City|san francisco:goldengate,alcatraz,cablecar,chinatown,sourdough,bay,silicon,startup,tech,fog,hills,california|seattle:starbucks,needle,microsoft,amazon,boeing,grunge,nirvana,salmon,ferry,coffee,rain,tech
+cities|City|manchester:mancunian,oasis,trams,united,city,northern,bee,industrial,curry,football,rain,uk|liverpool:beatles,anfield,scouse,mersey,docks,reds,salah,klopp,ferry,port,football,uk
+cities|City|barcelona:gaudi,sagrada,ramblas,catalonia,messi,olympics,paella,sangria,tapas,football,beach,spain|madrid:bernabeu,prado,atletico,churros,royal,palace,flamenco,capital,tapas,spain,sunny,football
+cities|City|cairo:giza,pyramids,sphinx,nile,egypt,mummy,bazaar,museum,desert,traffic,capital,hot|istanbul:bosphorus,hagia,ottoman,turkey,baklava,lira,kebab,carpets,bazaar,mosque,tea,bridge
+cities|City|johannesburg:joburg,jozi,soweto,gold,mines,highveld,mandela,rand,braai,southafrica,busy,city|cape town:tablemountain,robbenisland,penguins,waterfront,wine,windy,surf,rand,braai,southafrica,beach,mandela
 naija|Place|lagos:lekki,ikeja,eko,island,traffic,busy,hustle,beach,danfo,bridge,vi,mainland|abuja:capital,aso,villa,government,federal,quiet,clean,rock,roads,wide,wuse,senate`;
 const CATG={Food:'tasty eat kitchen plate hungry delicious cook dinner snack flavour meal',Animal:'wild zoo pet fur legs nature cute habitat creature farm',
 Place:'visit building busy people inside city crowd location travel open',Object:'useful home daily hold everyday buy handy common design shop',
 Transport:'travel ride road move journey seat fast commute trip driver',Instrument:'music play sound notes band practice melody song perform learn',
 Sport:'team play win match score game fans fitness champion training',Event:'party celebrate guests dress music fun invite day special photos',
 Job:'work uniform career salary shift training serious skill office help',Sky:'sky up space light round look far shine night day',
-Clothing:'wear fabric style fashion colourful outfit tailor occasion look dress'};
+Clothing:'wear fabric style fashion colourful outfit tailor occasion look dress',
+Country:'flag passport abroad visit language culture border map people nation travel holiday',City:'streets traffic visit buildings downtown tourists map people night travel busy holiday'};
 const VAGUE='common popular everywhere classic normal useful fun important nice familiar interesting simple'.split(' ');
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const stem=s=>{s=norm(s);if(s.length>4&&s.endsWith('ies'))return s.slice(0,-3)+'y';if(s.length>3&&s.endsWith('s')&&!s.endsWith('ss'))return s.slice(0,-1);return s};
@@ -275,16 +299,20 @@ for(const k in CATG)CATG[k]=CATG[k].split(' ');
 const CATS={};for(const k in CATG)CATS[k]=new Set(CATG[k].map(stem));
 const CATCL={};W.forEach(e=>{e.set=new Set(e.clues.map(stem));e.tok=e.w.split(/\s+/).map(norm).filter(t=>t.length>=3);(CATCL[e.cat]=CATCL[e.cat]||new Set());e.clues.forEach(c=>CATCL[e.cat].add(stem(c)))});
 const ALLCL=new Set();W.forEach(e=>e.set.forEach(s=>ALLCL.add(s)));
+const words=s=>String(s||'').trim().split(/\s+/).filter(Boolean);
+const phraseKey=s=>words(s).map(stem).join(' ');
 function clueProblem(raw,word,used){
-  const s=String(raw||'').trim();
+  const s=String(raw||'').trim().replace(/\s+/g,' ');
   if(!s)return 'Type a word first';
-  if(/\s/.test(s))return 'One word only';
-  if(!/^[A-Za-z0-9][A-Za-z0-9'’-]*$/.test(s))return 'Letters only, please';
-  if(s.length>20)return 'That word is too long';
-  const c=norm(s),st=stem(s);
-  if(used.some(u=>stem(u)===st))return 'Someone already said that';
+  const parts=s.split(' ');
+  if(parts.length>2)return 'Two words at most';
+  if(!parts.every(x=>/^[A-Za-z0-9][A-Za-z0-9'’-]*$/.test(x)))return 'Letters only, please';
+  if(s.length>30)return 'That’s too long';
+  const key=phraseKey(s);
+  if(used.some(u=>phraseKey(u)===key))return 'Someone already said that';
   if(word){const wn=norm(word),toks=word.split(/\s+/).map(norm).filter(t=>t.length>=3);
-    if(c===wn||stem(wn)===st||toks.some(t=>stem(t)===st||(t.length>=4&&c.includes(t)))||(c.length>=4&&wn.includes(c)))return 'You can’t say the word itself';}
+    const bad=x=>{const c=norm(x),st=stem(x);return c===wn||stem(wn)===st||toks.some(t=>stem(t)===st||(t.length>=4&&c.includes(t)))||(c.length>=4&&wn.includes(c))};
+    if(bad(s)||parts.some(bad))return 'You can’t say the word itself';}
   return '';
 }
 function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>1)return 2;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;
@@ -332,24 +360,33 @@ function wordFor(pid){if(G.roles[pid]==='crew')return realW();if(G.cfg.hint==='d
 function giveClue(pid,w){
   if(G.phase!=='clue'||G.turn!==pid)return 'It’s not your turn';
   const e=clueProblem(w,wordFor(pid),G.clues.map(c=>c.w));if(e)return e;
-  G.clues.push({pid,w:String(w).trim().toLowerCase().replace(/’/g,"'"),c:G.cycle});advance();
+  G.clues.push({pid,w:String(w).trim().replace(/\s+/g,' ').toLowerCase().replace(/’/g,"'"),c:G.cycle});advance();
 }
 function advance(){G.queue.shift();if(G.queue.length)G.turn=G.queue[0];else{G.turn=null;G.phase='vote'}commit()}
+/* how many people each player votes for: one per imposter still hiding */
+const impsLeft=()=>alive().filter(id=>G.roles[id]==='imp').length;
+const slots=()=>Math.max(1,Math.min(impsLeft(),alive().length-1));
 function castVote(pid,t){
   if(G.phase!=='vote')return 'Voting is closed';
   const a=alive();if(!a.includes(pid))return 'You’re out this game';
   if(G.votes[pid])return 'You already voted';
-  if(t===pid||!a.includes(t))return 'Pick someone else';
-  G.votes[pid]=t;if(a.every(id=>G.votes[id]))resolve();else commit();
+  const ts=[...new Set(Array.isArray(t)?t:[t])],k=slots();
+  if(ts.some(x=>x===pid||!a.includes(x)))return 'Pick someone else';
+  if(ts.length!==k)return `Pick ${k} people`;
+  G.votes[pid]=ts;if(a.every(id=>G.votes[id]))resolve();else commit();
 }
 function resolve(){
-  const a=alive(),tally={};for(const v of a){const t=G.votes[v];if(t)tally[t]=(tally[t]||0)+1}
-  const max=Math.max(0,...Object.values(tally)),tops=Object.keys(tally).filter(k=>tally[k]===max);
-  G.last={votes:{...G.votes},tally,why:{...G.why},cycle:G.cycle};
-  if(tops.length!==1){G.last.tie=true;if(G.cfg.mode==='quick')return finish('imp','tie');G.phase='result';return afterCheck()}
-  const acc=tops[0];G.out.push(acc);G.last.acc=acc;G.last.role=G.roles[acc];
-  if(G.roles[acc]==='imp'){G.phase='guess';commit();return}
-  if(G.cfg.mode==='quick')return finish('imp','wrong');
+  const a=alive(),k=slots(),tally={};for(const v of a)for(const t of G.votes[v]||[])tally[t]=(tally[t]||0)+1;
+  const ranked=Object.keys(tally).sort((x,y)=>tally[y]-tally[x]);
+  let accs=ranked.slice(0,k);
+  if(ranked.length>k&&tally[ranked[k]]===tally[ranked[k-1]]){const edge=tally[ranked[k-1]];accs=accs.filter(id=>tally[id]>edge)}
+  G.last={votes:{...G.votes},tally,why:{...G.why},cycle:G.cycle,slots:k,accs,gq:[],guesses:{}};
+  if(!accs.length){G.last.tie=true;if(G.cfg.mode==='quick')return finish('imp','tie');G.phase='result';return afterCheck()}
+  const left=impsLeft();
+  accs.forEach(id=>G.out.push(id));
+  const caught=accs.filter(id=>G.roles[id]==='imp');G.last.caught=caught;
+  if(G.cfg.mode==='quick'&&caught.length<left)return finish('imp',caught.length?'half':'wrong');
+  if(caught.length){G.last.gq=[...caught];G.phase='guess';commit();return}
   G.phase='result';afterCheck();
 }
 function afterCheck(){
@@ -360,10 +397,11 @@ function afterCheck(){
   commit();
 }
 function makeGuess(pid,w){
-  if(G.phase!=='guess'||G.last.acc!==pid)return 'Not your guess';
+  if(G.phase!=='guess'||G.last.gq[0]!==pid)return 'Not your guess';
   w=String(w||'').trim();if(!w)return 'Type a guess first';
-  const ok=matchWord(w,realW());G.last.guess=w.slice(0,30);G.last.ok=ok;
+  const ok=matchWord(w,realW());G.last.guesses[pid]={w:w.slice(0,30),ok};
   if(ok)return void finish('imp','stole');
+  G.last.gq.shift();if(G.last.gq.length){commit();return}
   if(G.cfg.mode==='quick')return void finish('crew','caught');
   G.phase='result';afterCheck();
 }
@@ -381,7 +419,7 @@ function act(pid,a){
   if(k==='vote')return castVote(pid,a.t);
   if(k==='count'&&isHost){if(G.phase==='vote'&&Object.keys(G.votes).length)resolve();return}
   if(k==='guess')return makeGuess(pid,a.w);
-  if(k==='giveup'&&isHost){if(G.phase==='guess'&&!isBot(G.last.acc)&&!Pl(G.last.acc).on)makeGuess(G.last.acc,'?');return}
+  if(k==='giveup'&&isHost){const g=G.phase==='guess'&&G.last.gq[0];if(g&&!isBot(g)&&!Pl(g).on)makeGuess(g,'?');return}
   if(k==='next'){if(G.phase==='result')startCycle();return}
   if(k==='again'&&isHost){if(G.phase==='over')startGame();return}
   if(k==='lobby'&&isHost){G.phase='lobby';commit();return}
@@ -389,13 +427,14 @@ function act(pid,a){
 
 /* ---------- host: computer players ---------- */
 const poolEntries=()=>W.filter(e=>G.cfg.pack==='all'||e.pack===G.cfg.pack);
-function botBelief(pid){if(G.roles[pid]==='crew')return W[G.wid];if(G.cfg.hint==='decoy')return W[G.did];return null}
+function botBelief(pid){return G.roles[pid]==='crew'?W[G.wid]:null}
+const impExcl=()=>G.cfg.hint==='decoy'?[G.did]:[];
 function guessCands(clues,excl,cat){
   return poolEntries().filter(e=>(!cat||e.cat===cat)&&!excl.includes(e.id)).map(e=>{let s=Math.random()*.2;
-    for(const c of clues){const st=stem(c);if(e.set.has(st))s+=2;else if(e.tok.some(t=>stem(t)===st))s+=3;else if(CATCL[e.cat].has(st))s+=.4;else if(CATS[e.cat].has(st))s+=.3}
+    for(const c of clues.flatMap(words)){const st=stem(c);if(e.set.has(st))s+=2;else if(e.tok.some(t=>stem(t)===st))s+=3;else if(CATCL[e.cat].has(st))s+=.4;else if(CATS[e.cat].has(st))s+=.3}
     return{e,s}}).sort((a,b)=>b.s-a.s);
 }
-function fit(clue,e){const st=stem(clue);
+function fit(clue,e){const ws=words(clue);if(ws.length>1)return Math.max(...ws.map(x=>fit(x,e)));const st=stem(clue);
   if(e.set.has(st)||e.tok.some(t=>stem(t)===st))return 1;
   if(W[e.partner].set.has(st))return .3;
   if(CATS[e.cat].has(st)||CATCL[e.cat].has(st))return .65;
@@ -410,26 +449,30 @@ function botClue(pid){
   if(E){let list=E.clues.filter(ok);const first=G.cycle===1&&G.clues.length-G.cyc.start<G.cyc.per;
     const lv=G.cfg.lvl;if(lv==='easy'&&list.length>4)list=list.slice(0,4);else if((lv==='hard'||first)&&list.length>4)list=list.slice(3);if(list.length)w=pick(list)}
   else{const others=G.clues.filter(c=>c.pid!==pid).map(c=>c.w);
-    if(others.length){const top=guessCands(others,[],impCat(pid)).slice(0,3).filter(x=>x.s>=1);const sc={};
+    if(others.length){const top=guessCands(others,impExcl(),impCat(pid)).slice(0,3).filter(x=>x.s>=1);const sc={};
       top.forEach(x=>x.e.clues.forEach((c,j)=>{if(ok(c))sc[c]=(sc[c]||0)+x.s*(.7+j/x.e.clues.length*.6)}));
       const best=Object.entries(sc).map(([c,v])=>[c,v+Math.random()*1.5]).sort((a,b)=>b[1]-a[1])[0];if(best)w=best[0]}}
+  if(!w&&!E&&G.cfg.hint==='decoy'){const l=W[G.did].clues.filter(ok).slice(5);if(l.length)w=pick(l)}
   if(!w){const cat=E?E.cat:impCat(pid);let g=(cat?CATG[cat]:VAGUE).filter(ok);if(!g.length)g=VAGUE.filter(ok);w=g.length?pick(g):'something'+rnd(99)}
   if(giveClue(pid,w))advance();
 }
-function botVote(pid){
+function botRank(pid){
   const a=alive().filter(x=>x!==pid),E=botBelief(pid);
-  let ref=E;if(!ref){const others=G.clues.filter(c=>c.pid!==pid).map(c=>c.w);ref=(guessCands(others,[],impCat(pid))[0]||{}).e}
-  const cnt={};for(const v in G.votes)cnt[G.votes[v]]=(cnt[G.votes[v]]||0)+1;
-  let best=a[0],bs=-1,why='';
-  for(const t of a){const cs=G.clues.filter(c=>c.pid===t);let s=.5,worst=null,wf=2;
+  let ref=E;if(!ref){const others=G.clues.filter(c=>c.pid!==pid).map(c=>c.w);ref=(guessCands(others,impExcl(),impCat(pid))[0]||{}).e}
+  const cnt={};for(const v in G.votes)for(const t of G.votes[v])cnt[t]=(cnt[t]||0)+1;
+  return a.map(t=>{const cs=G.clues.filter(c=>c.pid===t);let s=.5,worst=null,wf=2;
     if(ref&&cs.length){s=0;for(const c of cs){const f=fit(c.w,ref);s+=1-f;if(f<wf){wf=f;worst=c.w}}s/=cs.length}
     s+=Math.random()*({easy:.9,hard:.15}[G.cfg.lvl]||.3)+(cnt[t]||0)*(E?.1:.25);
-    if(s>bs){bs=s;best=t;why=worst&&wf<.5?pick([`“${worst}” doesn’t fit for me`,`Not sure about “${worst}”`,`“${worst}”? Hmm.`,`“${worst}” felt off`]):pick(['Just a hunch','Something’s not right','Gut feeling'])}}
-  G.why[pid]=why;castVote(pid,best);
+    return{t,s,worst,wf}}).sort((x,y)=>y.s-x.s);
+}
+function botVote(pid){
+  const r=botRank(pid),ts=r.slice(0,slots()).map(x=>x.t),b=r[0];
+  G.why[pid]=b&&b.worst&&b.wf<.5?pick([`“${b.worst}” doesn’t fit for me`,`Not sure about “${b.worst}”`,`“${b.worst}”? Hmm.`,`“${b.worst}” felt off`]):pick(['Just a hunch','Something’s not right','Gut feeling']);
+  castVote(pid,ts);
 }
 function botGuess(pid){
-  const crew=G.clues.filter(c=>c.pid!==pid).map(c=>c.w),excl=G.cfg.hint==='decoy'?[G.did]:[];
-  const r=guessCands(crew,excl,impCat(pid));const x=Math.random();const t0={easy:.3,hard:.6}[G.cfg.lvl]||.45;const ch=r[x<t0?0:x<t0+.25?1:x<t0+.4?2:3]||r[0];
+  const crew=G.clues.filter(c=>c.pid!==pid).map(c=>c.w);
+  const r=guessCands(crew,impExcl(),impCat(pid));const x=Math.random();const t0={easy:.3,hard:.6}[G.cfg.lvl]||.45;const ch=r[x<t0?0:x<t0+.25?1:x<t0+.4?2:3]||r[0];
   makeGuess(pid,ch?ch.e.w:'?');
 }
 /* ---------- AI bots (Claude, called from the host phone only) ---------- */
@@ -462,7 +505,7 @@ const STYLE={
 function aiSystem(pid){
   const lv=G.cfg.lvl||'medium';
   return `You are ${Pl(pid).name}, a player in the party word game Imposter, played by friends in Nigeria and the UK.
-Rules: everyone gets the same secret word except the imposter${G.cfg.imp>1?'s':''}. ${G.cfg.hint==='decoy'?'The imposter was secretly given a similar but different word and does not know they are the imposter. ':G.cfg.hint==='cat'?'The imposter is only told the category. ':'The imposter is told nothing. '}Players take turns saying one word linked to the secret word. Crew want to show they know the word without making it so obvious that the imposter can guess it. Then everyone votes for who they think the imposter is. If the imposter is voted out, they get one guess at the word.
+Rules: everyone gets the same secret word except the imposter${G.cfg.imp>1?'s':''}. ${G.cfg.hint==='decoy'?'The imposter knows they are the imposter and is given a hint: a similar but different word. ':G.cfg.hint==='cat'?'The imposter is only told the category. ':'The imposter is told nothing. '}Players take turns giving a clue of one or two words linked to the secret word. Crew want to show they know the word without making it so obvious that the imposter can guess it. Then everyone votes for who they think the imposter is${G.cfg.imp>1?' (while two imposters are hiding, each player names two people)':''}. A caught imposter gets one guess at the word.
 Real people may give clues from any culture, including Nigerian food, slang, brands and places. Judge clues by real-world meaning.
 ${STYLE[lv]}`;
 }
@@ -474,14 +517,14 @@ function aiBoard(pid){
   return out;
 }
 function aiSecret(pid){
-  if(G.roles[pid]==='crew'||G.cfg.hint==='decoy')return `Your secret word: ${wordFor(pid).toUpperCase()}${G.cfg.hint==='cat'?` (category: ${W[G.wid].cat})`:''}.`;
-  return `You are the IMPOSTER. You do not know the secret word.${G.cfg.hint==='cat'?` Category: ${W[G.wid].cat}.`:''} Work it out from the others’ clues and blend in.`;
+  if(G.roles[pid]==='crew')return `Your secret word: ${realW().toUpperCase()}${G.cfg.hint==='cat'?` (category: ${W[G.wid].cat})`:''}.`;
+  return `You are the IMPOSTER. You do not know the secret word.${G.cfg.hint==='cat'?` Category: ${W[G.wid].cat}.`:''}${G.cfg.hint==='decoy'?` Your hint: ${decoyW().toUpperCase()}. The secret word is something similar to it (same kind of thing), but NOT ${decoyW().toUpperCase()}.`:''} Work it out from the others’ clues and blend in.`;
 }
 async function aiClue(pid){
   const used=G.clues.map(c=>c.w);
   const ok=w=>!clueProblem(w,realW(),used)&&!clueProblem(w,decoyW(),[]);
-  const imp=G.roles[pid]==='imp'&&G.cfg.hint!=='decoy';
-  const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nWords already said (do not repeat): ${used.join(', ')||'none'}.\nYour turn. Give ONE new word: a single word, no spaces, not the secret word or part of it.${imp?' First write your best guess of the secret word.':''}`;
+  const imp=G.roles[pid]==='imp';
+  const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nClues already said (do not repeat): ${used.join(', ')||'none'}.\nYour turn. Give a new clue: one word, or two words at most. Not the secret word or part of it${imp&&G.cfg.hint==='decoy'?', and not your hint word':''}.${imp?' First write your best guess of the secret word.':''}`;
   const sch=imp?{word_guess:{type:'string'},clue:{type:'string'}}:{clue:{type:'string'}};
   const r=await aiCall(aiSystem(pid),user,sch,G.cfg.lvl);
   const w=String(r.clue||'').trim().replace(/[.!,]+$/,'');
@@ -490,16 +533,19 @@ async function aiClue(pid){
 }
 async function aiVote(pid){
   const cands=alive().filter(x=>x!==pid);const names=cands.map(id=>Pl(id).name);
-  const imp=G.roles[pid]==='imp'&&G.cfg.hint!=='decoy';
-  const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nTime to vote. ${imp?'You are the imposter: vote for a crew member that the others are likely to suspect, so you stay safe.':'Who is most likely the imposter? Look for clues that don’t fit the word, are vague, or just echo others.'} You cannot vote for yourself.\nGive a short casual reason (max 8 words) you could say out loud, without revealing the secret word.`;
-  const r=await aiCall(aiSystem(pid),user,{vote:{type:'string',enum:names},reason:{type:'string'}},G.cfg.lvl);
-  const t=cands.find(id=>Pl(id).name===r.vote);if(!t)throw new Error('bad vote');
+  const imp=G.roles[pid]==='imp',k=slots(),two=k>1;
+  const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nTime to vote. ${two?'Two imposters are still hiding, so you vote for TWO different people. ':''}${imp?`You are an imposter: vote for crew member${two?'s':''} that the others are likely to suspect, so you stay safe.`:`Who ${two?'are the two most likely imposters':'is most likely the imposter'}? Look for clues that don’t fit the word, are vague, or just echo others.`} You cannot vote for yourself.\nGive a short casual reason (max 8 words) you could say out loud, without revealing the secret word.`;
+  const sch={vote:{type:'string',enum:names},...(two?{vote2:{type:'string',enum:names}}:{}),reason:{type:'string'}};
+  const r=await aiCall(aiSystem(pid),user,sch,G.cfg.lvl);
+  const id=n=>cands.find(x=>Pl(x).name===n);
+  let ts=[id(r.vote),two?id(r.vote2):null].filter(Boolean);ts=[...new Set(ts)];if(!ts.length)throw new Error('bad vote');
+  for(const x of botRank(pid))if(ts.length<k&&!ts.includes(x.t))ts.push(x.t);
   let why=String(r.reason||'').trim().slice(0,70);
   if(why&&realW()&&new RegExp(realW().split(/\s+/)[0],'i').test(why))why='';
-  return{t,why:why||'Gut feeling'};
+  return{t:ts,why:why||'Gut feeling'};
 }
 async function aiGuess(pid){
-  const user=`You were the IMPOSTER and got caught.${G.cfg.hint==='cat'?` Category: ${W[G.wid].cat}.`:''}${G.cfg.hint==='decoy'?` You had been given the word ${decoyW().toUpperCase()}, which was close but wrong.`:''}\n\n${aiBoard(pid)}\n\nGuess the crew’s secret word (one or two words). A correct guess still wins.`;
+  const user=`You were the IMPOSTER and got caught.${G.cfg.hint==='cat'?` Category: ${W[G.wid].cat}.`:''}${G.cfg.hint==='decoy'?` Your hint was ${decoyW().toUpperCase()}: the secret word is similar, but not that.`:''}\n\n${aiBoard(pid)}\n\nGuess the crew’s secret word (one or two words). A correct guess still wins.`;
   const r=await aiCall(aiSystem(pid),user,{guess:{type:'string'}},G.cfg.lvl);
   const g=String(r.guess||'').trim();if(!g)throw new Error('no guess');return g;
 }
@@ -518,8 +564,8 @@ async function botVoteAny(pid){
 }
 async function botGuessAny(pid){
   if(aiOn()&&G.cfg.lvl!=='easy'){const gid=G.gid,cy=G.cycle;
-    try{const g=await aiGuess(pid);if(G&&G.gid===gid&&G.phase==='guess'&&G.cycle===cy)makeGuess(pid,g);return}
-    catch(e){aiFail(e);if(!(G&&G.gid===gid&&G.phase==='guess'&&G.cycle===cy))return}}
+    try{const g=await aiGuess(pid);if(G&&G.gid===gid&&G.phase==='guess'&&G.cycle===cy&&G.last.gq[0]===pid)makeGuess(pid,g);return}
+    catch(e){aiFail(e);if(!(G&&G.gid===gid&&G.phase==='guess'&&G.cycle===cy&&G.last.gq[0]===pid))return}}
   botGuess(pid);
 }
 const pend=new Set();
@@ -528,14 +574,13 @@ function tick(){
   const sch=(key,ms,fn)=>{if(pend.has(key))return;pend.add(key);later(ms,async()=>{try{if(G&&G.gid===gid)await fn()}finally{pend.delete(key)}})};const q=aiOn()?.45:1;
   if(G.phase==='clue'&&isBot(G.turn)){const t=G.turn,n=G.clues.length;sch('c'+gid+':'+n,(1300+rnd(1700))*q,()=>{if(G.phase==='clue'&&G.turn===t&&G.clues.length===n)return botClueAny(t)})}
   if(G.phase==='vote')for(const id of alive())if(isBot(id)&&!G.votes[id]){const cy=G.cycle;sch('v'+gid+':'+cy+':'+id,(2000+rnd(4500))*q,()=>{if(G.phase==='vote'&&G.cycle===cy&&!G.votes[id])return botVoteAny(id)})}
-  if(G.phase==='guess'&&isBot(G.last.acc)){const id=G.last.acc,cy=G.cycle;sch('g'+gid+':'+cy,(2800+rnd(1500))*q,()=>{if(G.phase==='guess'&&G.cycle===cy)return botGuessAny(id)})}
+  if(G.phase==='guess'&&isBot(G.last.gq[0])){const id=G.last.gq[0],cy=G.cycle;sch('g'+gid+':'+cy+':'+id,(2800+rnd(1500))*q,()=>{if(G.phase==='guess'&&G.cycle===cy&&G.last.gq[0]===id)return botGuessAny(id)})}
 }
 
 /* ---------- host: views ---------- */
 function cardFor(pid){const r=G.roles[pid];if(!r)return null;
   if(r==='crew')return{word:realW()};
-  if(G.cfg.hint==='decoy')return{word:decoyW(),wasImp:G.out.includes(pid)};
-  return{imp:true,cat:G.cfg.hint==='cat'?W[G.wid].cat:null};
+  return{imp:true,cat:G.cfg.hint==='cat'?W[G.wid].cat:null,hint:G.cfg.hint==='decoy'?decoyW():null};
 }
 function viewFor(pid){
   const g=G,ph=g.phase,inGame=ph!=='lobby'&&!!g.roles;
@@ -544,7 +589,7 @@ function viewFor(pid){
       out:inGame?g.out.includes(p.id):false,role:inGame&&g.out.includes(p.id)?g.roles[p.id]:undefined,
       voted:ph==='vote'?!!g.votes[p.id]:undefined,ready:ph==='reveal'?!!g.ready[p.id]:undefined}))};
   if(!inGame)return V;
-  Object.assign(V,{cfg:g.cfg,gid:g.gid,order:g.order,clues:g.clues,turn:g.turn,cycle:g.cycle,cyc:g.cyc,last:g.last,myVote:g.votes[pid]||null,
+  Object.assign(V,{cfg:g.cfg,gid:g.gid,order:g.order,clues:g.clues,turn:g.turn,cycle:g.cycle,cyc:g.cyc,last:g.last,myVote:g.votes[pid]||null,slots:ph==='vote'?slots():1,
     winner:g.winner,reason:g.reason,ready:!!g.ready[pid],cat:g.cfg.hint==='cat'?W[g.wid].cat:null,card:cardFor(pid)});
   if(ph==='over')Object.assign(V,{reveal:{word:realW(),decoy:g.cfg.hint==='decoy'?decoyW():null,roles:g.roles},gain:g.gain});
   return V;
@@ -559,7 +604,7 @@ function commit(){
 let netState='';
 function hostBegin(resume){
   role='host';
-  if(resume){code=resume.code;G=resume.G;G.players.forEach(p=>{if(p.kind==='remote')p.on=false})}
+  if(resume){code=resume.code;G=resume.G;G.players.forEach(p=>{if(p.kind==='remote')p.on=false});if((G.proto||1)!==PROTO)G.phase='lobby'}
   else{code=newCode();G={code,phase:'lobby',players:[{id:myPid,name:myName(),kind:'host',on:true}],set:{...DEF,...(store.get('imp.set')||{})},used:store.get('imp.used')||[],v:0}}
   G.code=code;commit();hostPeer(0,!!resume);
 }
@@ -676,10 +721,10 @@ document.addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext|
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch{}};
 const RULES=`<ul>
 <li>Everyone gets the same secret word, except the imposter.</li>
-<li>Take turns giving <b>one word</b> that fits the secret. Too obvious and the imposter learns it. Too vague and you look suspicious.</li>
-<li>After the clue rounds, everyone votes for who they think the imposter is.</li>
-<li>If the imposter is caught, they get one guess at the word. A right guess still wins it for them.</li>
-<li><b>Imposter gets:</b> nothing, the category, or a close word. With a close word, the imposter doesn’t know they’re the imposter.</li>
+<li>Take turns giving a clue of <b>one or two words</b> that fits the secret. Too obvious and the imposter learns it. Too vague and you look suspicious.</li>
+<li>After the clue rounds, everyone votes for who they think the imposter is. With two imposters hiding, you vote for two people, and the top two are out.</li>
+<li>A caught imposter gets one guess at the word. A right guess still wins it for them.</li>
+<li><b>Imposter gets:</b> nothing, the category, or a close word as a hint. The imposter always knows they’re the imposter.</li>
 <li><b>Vote each round:</b> whoever is voted out leaves, and play goes on until the imposters are caught or match the crew.</li>
 <li>Points: crew +1 each for a win, imposter +2.</li></ul>`;
 $('bRules').onclick=()=>ask({title:'How to play',html:RULES,buttons:[{label:'Got it',cls:'pri',val:1}]});
@@ -700,15 +745,15 @@ refreshResume();
 
 /* ---------- lobby ---------- */
 const SETS=[
- {k:'imp',label:'Imposters',opts:[[1,'1'],[2,'2']],note:v=>v===2?'Two imposters needs 5 or more players. With fewer, there’s one.':''},
+ {k:'imp',label:'Imposters',opts:[[1,'1'],[2,'2']],note:v=>v===2?'Needs 5 or more players (with fewer, there’s one). Everyone votes for two people.':''},
  {k:'hint',label:'The imposter gets',opts:[['none','Nothing'],['cat','The category'],['decoy','A close word']],
-  note:v=>({none:'Hardest for the imposter. They must bluff from your clues alone.',cat:'Everyone sees the category (e.g. Food). The imposter only gets that.',decoy:'The imposter gets a similar word (mango vs pineapple) and doesn’t know they’re the imposter.'})[v]},
+  note:v=>({none:'Hardest for the imposter. They must bluff from your clues alone.',cat:'Everyone sees the category (e.g. Food). The imposter only gets that.',decoy:'The imposter is told they’re the imposter and gets a similar word as a hint (pineapple when the word is mango).'})[v]},
  {k:'rounds',label:'Clue rounds before the vote',opts:[[1,'1'],[2,'2'],[3,'3']]},
  {k:'mode',label:'Game type',opts:[['quick','One vote'],['survival','Vote each round']],
   note:v=>v==='quick'?'One vote decides it. A tie means the imposter escapes.':'Whoever is voted out leaves. One more clue round, then vote again.'},
  {k:'lvl',label:'Computer players',opts:[['easy','Easy'],['medium','Medium'],['hard','Hard']],
   note:v=>({easy:'Obvious clues, quick guesses, often wrong.',medium:'Solid players.',hard:'Subtle clues, sharp votes, sneaky imposter.'})[v]},
- {k:'pack',label:'Words',opts:[['all','Mixed'],['food','Food'],['animals','Animals'],['places','Places'],['everyday','Everyday'],['naija','Naija']]},
+ {k:'pack',label:'Words',opts:[['all','Mixed'],['food','Food'],['animals','Animals'],['places','Places'],['everyday','Everyday'],['naija','Naija'],['countries','Countries'],['cities','Cities']]},
 ];
 function setNet(k,t){netState=k;const n=$('lNet');n.className='net '+(k==='ok'?'ok':k==='bad'?'bad':'');n.textContent=t;$('gDot').className='dot '+(k==='ok'?'':k==='bad'?'bad':'mid')}
 function inviteURL(){return location.href.split(/[?#]/)[0]+'?join='+code}
@@ -761,13 +806,15 @@ function renderLobby(v){
 }
 
 /* ---------- game view ---------- */
-let cardHidden=false,voteSel=null,lastGid=null;
+let cardHidden=false,voteSel=[],lastGid=null,lastVoteKey='';
 const pOf=(v,id)=>v.players.find(p=>p.id===id);
 const nm=(v,id)=>id===v.me?'You':esc(pOf(v,id)?.name||'?');
+const nml=(v,id)=>id===v.me?'you':nm(v,id);
 function applyState(nv){
   const pv=V;V=nv;
   if(nv.phase==='lobby'){closeOver();hideCurtain();goto('lobby');renderLobby(nv);return}
-  if(nv.gid!==lastGid){lastGid=nv.gid;cardHidden=false;voteSel=null;closeOver()}
+  if(nv.gid!==lastGid){lastGid=nv.gid;cardHidden=false;voteSel=[];closeOver()}
+  const vk=nv.gid+':'+nv.cycle+':'+nv.phase;if(vk!==lastVoteKey){lastVoteKey=vk;voteSel=[]}
   goto('game');renderGame();
   // sounds
   if(!pv||pv.gid!==nv.gid||pv.phase==='lobby')return;
@@ -775,7 +822,7 @@ function applyState(nv){
   if(mine&&!(pv.turn===nv.me&&pv.phase==='clue')){sfx.turn();buzz(60)}
   else if(nv.clues.length>pv.clues.length)sfx.clue();
   if(nv.phase==='vote'&&pv.phase!=='vote'){sfx.vote();buzz(40)}
-  if(nv.last&&nv.last.acc&&!(pv.last&&pv.last.acc))sfx.out();
+  if(nv.last&&nv.last.accs&&nv.last.accs.length&&!(pv.last&&pv.last.accs&&pv.last.accs.length))sfx.out();
   if(nv.phase==='over'&&pv.phase!=='over'){const myRole=nv.reveal.roles[nv.me];(myRole===nv.winner?sfx.win:sfx.lose)()}
 }
 function roundLabel(v){if(!v.cyc)return'';const done=v.clues.length-v.cyc.start,r=Math.min(v.cyc.n,Math.floor(done/v.cyc.per)+1);
@@ -787,30 +834,35 @@ function renderCard(){
   el.innerHTML=cardHTML(c)+`<span class="wt">${cardHidden?'Tap to show':'Tap to hide'}</span>`;
 }
 function cardHTML(c){
-  if(c.imp)return `<span class="wl">You are the</span><b class="ww imp">IMPOSTER</b><span class="wh">${c.cat?`Category: ${esc(c.cat)}`:'No hint. Listen and blend in.'}</span>`;
-  return `<span class="wl">${c.wasImp?'You were the imposter! Your word was':'Your word'}</span><b class="ww">${esc(c.word)}</b>${V.cat?`<span class="wh">Category: ${esc(V.cat)}</span>`:''}`;
+  if(c.imp)return `<span class="wl">You are the</span><b class="ww imp">IMPOSTER</b><span class="wh">${c.hint?`Your hint: <b>${esc(c.hint)}</b><br>The real word is close to this, but not it.`:c.cat?`Category: ${esc(c.cat)}`:'No hint. Listen and blend in.'}</span>`;
+  return `<span class="wl">Your word</span><b class="ww">${esc(c.word)}</b>${V.cat?`<span class="wh">Category: ${esc(V.cat)}</span>`:''}`;
 }
 $('wc').onclick=()=>{cardHidden=!cardHidden;renderCard()};
 function statusFor(v){
   const me=pOf(v,v.me),meOut=me.out,L=v.last;
   if(v.phase==='reveal'){const w=v.players.filter(p=>!p.ready).map(p=>p.id===v.me?'you':esc(p.name));return w.length?`Waiting for ${w.join(', ')} to see their word…`:'Starting…'}
   if(v.phase==='clue'){
-    if(v.turn===v.me)return v.card.imp?'Your turn. Blend in with one word.':'Your turn. Give one word that fits.';
+    if(v.turn===v.me)return v.card.imp?'Your turn. Blend in with one or two words.':'Your turn. Give one or two words that fit.';
     const t=pOf(v,v.turn);return t?(t.kind==='bot'?`${esc(t.name)} is thinking…`:`Waiting for ${esc(t.name)}…`)+(t.kind!=='bot'&&!t.on?'<small>They seem to be offline</small>':''):'';
   }
   if(v.phase==='vote'){
     if(meOut)return 'The others are voting…';
     const left=v.players.filter(p=>!p.out&&!p.voted).length;
-    return v.myVote?`You voted for ${nm(v,v.myVote)}.<small>Waiting for ${left} more…</small>`:'Who is the imposter?<small>Tap a player, then vote.</small>';
+    if(v.myVote)return `You voted for ${v.myVote.map(id=>nml(v,id)).join(' and ')}.<small>Waiting for ${left} more…</small>`;
+    return v.slots>1?`Who are the ${v.slots} imposters?<small>Tap ${v.slots} players, then vote.</small>`:'Who is the imposter?<small>Tap a player, then vote.</small>';
   }
   if(v.phase==='guess'){
-    if(L.acc===v.me)return 'You were caught!<small>Guess the word to steal the win.</small>';
-    return `${nm(v,L.acc)} ${L.acc===v.me?'were':'was'} the imposter!<small>They get one guess at the word…</small>`;
+    const g=L.gq[0],pre=L.accs.filter(id=>!L.caught.includes(id)).map(id=>`${nm(v,id)} ${id===v.me?'were':'was'} crew. `).join('');
+    const prev=Object.entries(L.guesses).map(([id,x])=>`${nm(v,id)} guessed “${esc(x.w)}”. Wrong! `).join('');
+    if(g===v.me)return `${pre}${prev}You were caught!<small>Guess the word to steal the win.</small>`;
+    return `${pre}${prev}${nm(v,g)} ${L.caught.length>1?'is an':'was the'} imposter!<small>They get one guess at the word…</small>`;
   }
   if(v.phase==='result'){
     if(L.tie)return 'It’s a tie. Nobody is out.<small>One more clue round, then vote again.</small>';
-    if(L.role==='imp')return `${nm(v,L.acc)} was an imposter and guessed “${esc(L.guess)}”. Wrong!<small>But another imposter is still hiding.</small>`;
-    return `${nm(v,L.acc)} ${L.acc===v.me?'were':'was'} voted out, and ${L.acc===v.me?'you were':'was'} crew.<small>The imposter is still here. One more clue round.</small>`;
+    const parts=L.accs.map(id=>{const was=id===v.me?'were':'was',g=L.guesses[id];
+      return L.caught.includes(id)?`${nm(v,id)} ${was} an imposter${g?` and guessed “${esc(g.w)}”. Wrong!`:'.'}`:`${nm(v,id)} ${was} crew.`});
+    const hiding=v.cfg.imp-v.players.filter(p=>p.out&&p.role==='imp').length;
+    return `${L.accs.length>1?'Voted out: ':'Voted out. '}${parts.join(' ')}<small>${hiding>1?'Two imposters are':'An imposter is'} still hiding. One more clue round.</small>`;
   }
   if(v.phase==='over')return v.winner==='imp'?'The imposter wins this one.':'The crew wins this one.';
   return '';
@@ -821,10 +873,10 @@ function rowsHTML(v){
   return v.order.map(id=>{const p=pOf(v,id);if(!p)return'';const k=v.players.indexOf(p);
     const cl=v.clues.filter(c=>c.pid===id);const turn=v.phase==='clue'&&v.turn===id;
     const canPick=v.phase==='vote'&&!v.myVote&&!me.out&&!p.out&&id!==v.me;
-    const sel=v.phase==='vote'&&(v.myVote?v.myVote===id:voteSel===id);
+    const sel=v.phase==='vote'&&(v.myVote||voteSel).includes(id);
     const role=roles?roles[id]:p.role;
     const tags=[id===v.me?'You':'',p.kind==='bot'?'Computer':'',p.kind!=='bot'&&!p.on&&id!==v.me?'Offline':''].filter(Boolean).join(' · ');
-    const voters=showRes?Object.entries(v.last.votes).filter(([a,t])=>t===id).map(([a])=>nm(v,a)):[];
+    const voters=showRes?Object.entries(v.last.votes).filter(([a,t])=>t.includes(id)).map(([a])=>nm(v,a)):[];
     const why=showRes&&v.last.why[id];const vt=showRes&&v.last.votes[id];
     const newest=v.clues.length&&v.clues[v.clues.length-1].pid===id;
     return `<li class="${turn?'turn':''} ${p.out?'out':''} ${sel?'sel':''} ${canPick?'pick':''}" data-id="${esc(id)}">
@@ -832,30 +884,34 @@ function rowsHTML(v){
       <div class="pm"><div class="pn"><b>${esc(p.name)}</b>${tags?`<small>${tags}</small>`:''}${role?`<span class="badge ${role}">${role==='imp'?'Imposter':'Crew'}</span>`:''}${v.phase==='vote'&&p.voted?'<span class="ck">✓ voted</span>':''}</div>
       ${cl.length||turn?`<div class="clues">${cl.map((c,j)=>`<span class="chip${newest&&j===cl.length-1&&v.phase==='clue'?' new':''}">${esc(c.w)}</span>`).join('')}${turn?'<span class="chip typing"><i></i><i></i><i></i></span>':''}</div>`:''}
       ${voters.length?`<div class="vby">Voted by ${voters.join(', ')}</div>`:''}
-      ${why&&vt?`<div class="why">${esc(why)} → voted ${nm(v,vt)}</div>`:''}</div>
+      ${why&&vt?`<div class="why">${esc(why)} → voted ${vt.map(x=>nml(v,x)).join(' and ')}</div>`:''}</div>
       ${voters.length?`<span class="tally">${voters.length}</span>`:''}</li>`}).join('');
 }
-$('pl').onclick=e=>{const li=e.target.closest('li.pick');if(!li||!V)return;voteSel=li.dataset.id;sfx.clue();renderGame()};
+$('pl').onclick=e=>{const li=e.target.closest('li.pick');if(!li||!V)return;const id=li.dataset.id,k=V.slots||1;
+  if(voteSel.includes(id))voteSel=voteSel.filter(x=>x!==id);else{voteSel=[...voteSel,id];if(voteSel.length>k)voteSel=voteSel.slice(-k)}
+  sfx.clue();renderGame()};
 let actKey='';
 function actFor(v){
   const me=pOf(v,v.me),host=v.me===v.host;
   if(v.phase==='reveal'){const waiting=v.players.some(p=>!p.ready);
     return host&&v.ready&&waiting?{k:'force',h:`<button class="btn ghost" data-a="force">Start without waiting</button>`}:{k:'',h:''}}
   if(v.phase==='clue'){
-    if(v.turn===v.me)return{k:'clue'+v.clues.length,h:`<div class="row"><input id="inp" class="txt" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="One word"><button class="btn pri" data-a="clue">Send</button></div>`};
+    if(v.turn===v.me)return{k:'clue'+v.clues.length,h:`<div class="row"><input id="inp" class="txt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="One or two words"><button class="btn pri" data-a="clue">Send</button></div>`};
     const t=pOf(v,v.turn);if(host&&t&&t.kind!=='bot'&&!t.on)return{k:'skip'+v.turn,h:`<button class="btn ghost" data-a="skip">Skip ${esc(t.name)} (offline)</button>`};
     return{k:'',h:''};
   }
   if(v.phase==='vote'){
     if(me.out)return{k:'',h:''};
-    if(!v.myVote){const s=voteSel&&pOf(v,voteSel);return{k:'vote'+voteSel,h:`<button class="btn pri big" data-a="vote" ${s?'':'disabled'}>${s?`Vote for ${esc(s.name)}`:'Tap a player to vote'}</button>`}}
+    if(!v.myVote){const k=v.slots||1,ss=voteSel.map(id=>pOf(v,id)).filter(Boolean),full=ss.length===k;
+      const lbl=full?`Vote for ${ss.map(p=>esc(p.name)).join(' and ')}`:k>1?(ss.length?`Tap ${k-ss.length} more`:`Tap ${k} players to vote`):'Tap a player to vote';
+      return{k:'vote'+voteSel.join(','),h:`<button class="btn pri big" data-a="vote" ${full?'':'disabled'}>${lbl}</button>`}}
     const waitingOn=v.players.filter(p=>!p.out&&!p.voted);
     if(host&&waitingOn.length&&waitingOn.every(p=>p.kind==='remote'&&!p.on))return{k:'count',h:`<button class="btn ghost" data-a="count">Count the votes now</button>`};
     return{k:'',h:''};
   }
   if(v.phase==='guess'){
-    if(v.last.acc===v.me)return{k:'guess',h:`<div class="row"><input id="inp" class="txt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your guess"><button class="btn pri" data-a="guess">Guess</button></div>`};
-    const a=pOf(v,v.last.acc);if(host&&a&&a.kind!=='bot'&&!a.on)return{k:'giveup',h:`<button class="btn ghost" data-a="giveup">${esc(a.name)} is offline. Skip the guess</button>`};
+    if(v.last.gq[0]===v.me)return{k:'guess'+v.v,h:`<div class="row"><input id="inp" class="txt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your guess"><button class="btn pri" data-a="guess">Guess</button></div>`};
+    const a=pOf(v,v.last.gq[0]);if(host&&a&&a.kind!=='bot'&&!a.on)return{k:'giveup'+a.id,h:`<button class="btn ghost" data-a="giveup">${esc(a.name)} is offline. Skip the guess</button>`};
     return{k:'',h:''};
   }
   if(v.phase==='result')return{k:'next'+v.cycle,h:`<button class="btn teal big" data-a="next">Next clue round</button>`};
@@ -870,10 +926,10 @@ function renderAct(force){
 let busyT=null;function lock(){busy=true;clearTimeout(busyT);busyT=setTimeout(()=>{busy=false},4000)}
 $('act').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||busy||!V)return;const a=b.dataset.a;
   if(a==='clue'||a==='guess'){const w=$('inp').value.trim();
-    if(a==='clue'){const err=clueProblem(w,V.card&&!V.card.imp?V.card.word:null,V.clues.map(c=>c.w));if(err){toast(err);sfx.bad();$('inp').focus();return}}
+    if(a==='clue'){const err=clueProblem(w,V.card?(V.card.imp?V.card.hint:V.card.word):null,V.clues.map(c=>c.w));if(err){toast(err);sfx.bad();$('inp').focus();return}}
     else if(!w){toast('Type a guess first');return}
     lock();send({k:a,w});return}
-  if(a==='vote'){if(!voteSel)return;lock();send({k:'vote',t:voteSel});return}
+  if(a==='vote'){if(voteSel.length!==(V.slots||1))return;lock();send({k:'vote',t:voteSel});return}
   send({k:a});
 };
 function renderGame(){
@@ -901,7 +957,7 @@ function showCurtain(){
 function hideCurtain(){$('curtain')?.remove()}
 
 /* game over */
-const REASON={tie:'It was a tie, so the imposter slipped away.',wrong:'The crew voted out someone innocent.',stole:'The imposter was caught, but guessed the word!',
+const REASON={tie:'It was a tie, so the imposter slipped away.',wrong:'The crew voted out someone innocent.',half:'The crew caught one imposter, but the other got away.',stole:'The imposter was caught, but guessed the word!',
   caught:'The imposter was caught and couldn’t guess the word.',outnumber:'The imposters now match the crew.',time:'Too many rounds. The imposter survived.'};
 function showOver(){
   const v=V;let o=$('over');
@@ -913,14 +969,17 @@ function showOver(){
   o.dataset.g=v.gid+':'+v.v;o.dataset.gid=v.gid;if(!keepMin)o.classList.remove('min');
   const host=v.me===v.host,myRole=v.reveal.roles[v.me],won=myRole===v.winner,L=v.last||{};
   const nImp=Object.values(v.reveal.roles).filter(r=>r==='imp').length;
-  let why=REASON[v.reason]||'';if(L.guess&&(v.reason==='stole'||v.reason==='caught'))why+=` They guessed “${esc(L.guess)}”.`;
-  if(v.reason==='wrong'&&L.acc)why=L.acc===v.me?'You were voted out, but you were crew.':`The crew voted out ${nm(v,L.acc)}, who was crew.`;
-  const imps=v.order.filter(id=>v.reveal.roles[id]==='imp').map(id=>nm(v,id)).join(' and ');
+  let why=REASON[v.reason]||'';const gs=Object.entries(L.guesses||{});
+  if(gs.length&&(v.reason==='stole'||v.reason==='caught'))why=(v.reason==='stole'?'Caught, but ':'Caught! ')+gs.map(([id,x])=>`${nm(v,id)} guessed “${esc(x.w)}”${x.ok?' and got it':''}.`).join(' ');
+  const crewOut=(L.accs||[]).filter(id=>v.reveal.roles[id]==='crew');
+  if(v.reason==='wrong'&&crewOut.length)why=`The crew voted out ${crewOut.map(id=>nml(v,id)).join(' and ')}, who ${crewOut.length>1?'were':crewOut[0]===v.me?'were':'was'} crew.`;
+  if(v.reason==='half'){const c=(L.caught||[]).map(id=>nml(v,id)).join(' and '),got=v.order.filter(id=>v.reveal.roles[id]==='imp'&&!(L.caught||[]).includes(id)).map(id=>nm(v,id)).join(' and ');why=`The crew caught ${c}, but ${got} got away.`}
+  const imps=v.order.filter(id=>v.reveal.roles[id]==='imp').map((id,i)=>i?nml(v,id):nm(v,id)).join(' and ');
   o.innerHTML=`<div class="sheet">
     <div class="big ${v.winner}">${v.winner==='imp'?(nImp>1?'Imposters win':'Imposter wins'):'Crew wins'}</div>
     <div class="you">${won?'You win!':'You lose'}</div>
     <p>${why}</p>
-    <div class="rv"><small>The word was</small><b>${esc(v.reveal.word)}</b>${v.reveal.decoy?`<small>The imposter’s word</small><b style="color:var(--red)">${esc(v.reveal.decoy)}</b>`:''}<small style="margin-top:6px">${nImp>1?'Imposters':'Imposter'}: ${imps}</small></div>
+    <div class="rv"><small>The word was</small><b>${esc(v.reveal.word)}</b>${v.reveal.decoy?`<small>The imposter’s hint</small><b style="color:var(--red)">${esc(v.reveal.decoy)}</b>`:''}<small style="margin-top:6px">${nImp>1?'Imposters':'Imposter'}: ${imps}</small></div>
     <ul class="res">${[...v.players].sort((a,b)=>b.score-a.score).map(p=>{const k=v.players.indexOf(p),r=v.reveal.roles[p.id],g=v.gain[p.id];
       return `<li><span class="av" style="--c:${PCOL[k%8]}">${esc(p.name[0].toUpperCase())}</span><span class="nm"><b>${esc(p.name)}${p.id===v.me?' (you)':''}</b></span><span class="badge ${r}">${r==='imp'?'Imposter':'Crew'}</span><span class="pts">${p.score}${g?` <small>+${g}</small>`:''}</span></li>`}).join('')}</ul>
     ${host?`<button class="btn pri big" data-o="again">Play again</button><div class="row"><button class="btn small" data-o="min">See the clues</button><button class="btn small" data-o="lobby">Change settings</button></div>`
