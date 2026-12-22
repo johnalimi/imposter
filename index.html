@@ -483,9 +483,11 @@ let aiDead=false;
 const aiOn=()=>!!(G&&G.cfg&&G.cfg.ai!==false&&aiKey()&&!aiDead);
 /* model per level. Tested 22 Dec 2026: Sonnet on Medium gave about the same giveaway and weak-clue rates as Haiku at ~20x the cost, so all levels stay on Haiku. Swap a level to 'claude-sonnet-5-5' or 'claude-opus-5-5' here to upgrade it. */
 const MODELS={easy:'claude-haiku-5-5',medium:'claude-haiku-5-5',hard:'claude-haiku-5-5'};
-const modelFor=lvl=>store.get('imp.model')||MODELS[lvl]||MODELS.medium;
+/* reading other players' clues (voting, the caught imposter's guess) is the hard part, so Medium and Hard use Sonnet for it (~3-4c a game) */
+const READ_MODELS={easy:'claude-haiku-5-5',medium:'claude-sonnet-5-5',hard:'claude-sonnet-5-5'};
+const modelFor=(lvl,read)=>store.get('imp.model')||(read?READ_MODELS:MODELS)[lvl]||MODELS.medium;
 async function aiCall(system,user,schema,lvl,key=aiKey(),opt={}){
-  const model=modelFor(lvl),opus=/opus/.test(model),sonnet=/sonnet/.test(model);
+  const model=modelFor(lvl,opt.read),opus=/opus/.test(model),sonnet=/sonnet/.test(model);
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),opus?45000:sonnet?30000:15000);
   try{
     const think=lvl==='hard'&&!opt.judge;
@@ -611,7 +613,7 @@ async function aiVote(pid){
 ${imp?`You are an imposter: vote for crew member${two?'s':''} that the others are likely to suspect, so you stay safe.`:`Then vote for ${two?'the two players':'the player'} most likely to be the imposter.`} You cannot vote for yourself.\nGive a short casual reason (max 8 words) you could say out loud, without revealing the secret word.`;
   const sch={analysis:{type:'array',items:{type:'object',properties:{player:{type:'string'},link:{type:'string'},fit:{type:'string',enum:['clear','sideways','generic','none']}},required:['player','link','fit'],additionalProperties:false}},
     vote:{type:'string',enum:names},...(two?{vote2:{type:'string',enum:names}}:{}),reason:{type:'string'}};
-  const r=await aiCall(aiSystem(pid),user,sch,G.cfg.lvl);
+  const r=await aiCall(aiSystem(pid),user,sch,G.cfg.lvl,undefined,{read:true});
   const id=n=>cands.find(x=>Pl(x).name===n);
   let ts=[id(r.vote),two?id(r.vote2):null].filter(Boolean);ts=[...new Set(ts)];if(!ts.length)throw new Error('bad vote');
   for(const x of botRank(pid))if(ts.length<k&&!ts.includes(x.t))ts.push(x.t);
@@ -621,7 +623,7 @@ ${imp?`You are an imposter: vote for crew member${two?'s':''} that the others ar
 }
 async function aiGuess(pid){
   const user=`You were the IMPOSTER and got caught.${G.cfg.hint==='cat'?` Category: ${W[G.wid].cat}.`:''}${G.cfg.hint==='decoy'?` Your hint was ${decoyW().toUpperCase()}: the secret word is similar, but not that.`:''}\n\n${aiBoard(pid)}\n\nGuess the crew’s secret word (one or two words). A correct guess still wins.`;
-  const r=await aiCall(aiSystem(pid),user,{guess:{type:'string'}},G.cfg.lvl);
+  const r=await aiCall(aiSystem(pid),user,{guess:{type:'string'}},G.cfg.lvl,undefined,{read:true});
   const g=String(r.guess||'').trim();if(!g)throw new Error('no guess');return g;
 }
 async function botClueAny(pid){
