@@ -442,13 +442,13 @@ function fit(clue,e){const ws=words(clue);if(ws.length>1)return Math.max(...ws.m
   return .8;
 }
 function impCat(pid){if(G.cfg.hint==='cat')return W[G.wid].cat;if(G.cfg.hint==='decoy')return W[G.did].cat;return null}
-function botClue(pid){
+function botClue(pid,subtle){
   const used=G.clues.map(c=>c.w);
   const ok=w=>!clueProblem(w,realW(),used)&&!clueProblem(w,decoyW(),[]);
   const E=botBelief(pid);let w=null;
   if(E){let list=E.clues.filter(ok);const first=G.cycle===1&&G.clues.length-G.cyc.start<G.cyc.per;
     const lv=G.cfg.lvl,top=new Set(E.clues.slice(0,strongN(E,lv==='easy'?1:(lv==='hard'||first)?3:2)));list=list.filter(c=>!top.has(c));
-    if(lv==='easy'&&list.length>4)list=list.slice(0,4);if(list.length)w=pick(list)}
+    if(subtle&&list.length>3)list=list.slice(Math.floor(list.length/2));else if(lv==='easy'&&list.length>4)list=list.slice(0,4);if(list.length)w=pick(list)}
   else{const others=G.clues.filter(c=>c.pid!==pid).map(c=>c.w);
     if(others.length){const top=guessCands(others,impExcl(),impCat(pid)).slice(0,3).filter(x=>x.s>=1);const sc={};
       top.forEach(x=>x.e.clues.forEach((c,j)=>{if(ok(c))sc[c]=(sc[c]||0)+x.s*(.7+j/x.e.clues.length*.6)}));
@@ -531,42 +531,50 @@ function giveaway(w,guess){
   const sl=W[G.wid].clues.slice(0,strongN(W[G.wid],3)),strong=new Set(sl.map(stem)),whole=norm(w);
   return words(w).some(x=>strong.has(stem(x)))||sl.some(c=>stem(c)===stem(whole)||(norm(c).length>=5&&whole.includes(norm(c))));
 }
-async function aiJudge(clues){
+/* the imposter hears EVERY clue, so judge the new clue together with all the clues said so far */
+async function aiJudge(prev,clues){
   const cat=G.cfg.hint==='cat'?W[G.wid].cat:null,hint=G.cfg.hint==='decoy'?decoyW():null;
   const user=`You are the imposter in the party word game Imposter. You do NOT know the secret word.${cat?` The category is ${cat}.`:''}${hint?` Your hint word is ${hint.toUpperCase()}: the secret word is similar to it, but not it.`:''}
-For EACH clue below, taken on its own, give your 3 best guesses for the secret word, most likely first. Think about places, nicknames, landmarks, food, people and slang the clue points to.
-${clues.map((c,i)=>`${i+1}. ${c}`).join('\n')}`;
+Clues said so far: ${prev.length?prev.join(', '):'none yet'}.
+For each numbered situation below, give your 3 best guesses for the secret word, most likely first. Use ALL the clues together. Think about what they have in common: objects, places, nicknames, landmarks, food, people, slang.
+0. Only the clues said so far.
+${clues.map((c,i)=>`${i+1}. The clues so far, plus the new clue: ${c}`).join('\n')}`;
   const r=await aiCall('You are a sharp word-game player. Reply with JSON.',user,
-    {judged:{type:'array',items:{type:'object',properties:{clue:{type:'string'},guesses:{type:'array',items:{type:'string'}}},required:['clue','guesses'],additionalProperties:false}}},'medium');
-  return Array.isArray(r.judged)?r.judged:[];
+    {judged:{type:'array',items:{type:'object',properties:{situation:{type:'integer'},guesses:{type:'array',items:{type:'string'}}},required:['situation','guesses'],additionalProperties:false}}},'medium');
+  const J=Array.isArray(r.judged)?r.judged:[];
+  return k=>(J.find(x=>x.situation===k)||J[k]||{}).guesses||[];
 }
 async function aiClue(pid){
   const used=G.clues.map(c=>c.w);
   const ok=w=>!clueProblem(w,realW(),used)&&!clueProblem(w,decoyW(),[]);
   const imp=G.roles[pid]==='imp',clean=x=>String(x||'').trim().replace(/[.!,]+$/,'');
-  const rule=`Give a new clue: one word (two words only if really needed). Not the secret word or part of it${imp&&G.cfg.hint==='decoy'?', and not your hint word':''}.`;
+  const rule=`Give a new clue: ONE single word. Not the secret word or part of it${imp&&G.cfg.hint==='decoy'?', and not your hint word':''}.`;
+  const one=w=>words(w).length===1;
   if(imp){
     const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nClues already said (do not repeat): ${used.join(', ')||'none'}.\nYour turn. ${rule} First write your best guess of the secret word.`;
     const r=await aiCall(aiSystem(pid),user,{word_guess:{type:'string'},clue:{type:'string'}},G.cfg.lvl);
-    const w=clean(r.clue);if(!ok(w))throw new Error('bad clue '+w);return w;
+    const w=clean(r.clue);if(!ok(w)||!one(w))throw new Error('bad clue '+w);return w;
   }
   const knows=G.cfg.hint==='cat'?` The imposter also knows the category (${W[G.wid].cat}), so a clue that singles the word out within that category is a giveaway.`:G.cfg.hint==='decoy'?' The imposter has been given a similar word as a hint, so they are already close: stay subtle.':'';
   const user=`${aiSecret(pid)}\n\n${aiBoard(pid)}\n\nClues already said (do not repeat): ${used.join(', ')||'none'}.
 Your turn. ${rule}
-The imposter is listening and wins if they work out the word.${knows} Avoid the obvious clues: famous landmarks, signature dishes, famous people, brand names, or the first thing anyone would say. Also look at the clues already given: if together they already point at the word, be even more sideways.
+The imposter is listening and wins if they work out the word.${knows} Never give: a synonym or a type of the thing (for COMB: afro pick), a definition of what it does (detangles), what it looks like (teeth), famous landmarks, signature dishes, famous people, brand names, or the first thing anyone would say. Instead give something around the edges that a person who knows the word will recognise: a place you'd find it, a moment you use it, a person who uses it, a feeling or memory linked to it. Also look at the clues already given: if together they already point at the word, be even more sideways.
 Before choosing, write 3 possible clues. For each, write what a smart stranger who heard all the clues so far plus that one would guess the secret word is. Then pick a clue where the stranger would most likely guess wrong, but anyone who knows the word would see it fits.`;
   const sch={options:{type:'array',items:{type:'object',properties:{clue:{type:'string'},stranger_guess:{type:'string'}},required:['clue','stranger_guess'],additionalProperties:false}},pick:{type:'string'}};
   const r=await aiCall(aiSystem(pid),user,sch,G.cfg.lvl);
   const opts=(Array.isArray(r.options)?r.options:[]).map(o=>({w:clean(o.clue),g:String(o.stranger_guess||'')}));
   const pickW=clean(r.pick),chosen=opts.find(o=>norm(o.w)===norm(pickW))||{w:pickW,g:''};
-  const seen=new Set(),cands=[chosen,...opts].filter(o=>{const k=norm(o.w);if(!o.w||seen.has(k)||!ok(o.w)||giveaway(o.w,o.g))return false;seen.add(k);return true});
+  const seen=new Set(),cands=[chosen,...opts].filter(o=>{const k=norm(o.w);if(!o.w||seen.has(k)||!one(o.w)||!ok(o.w)||giveaway(o.w,o.g))return false;seen.add(k);return true});
   if(!cands.length)throw new Error('giveaway clue '+pickW);
-  let J=null;try{J=await aiJudge(cands.map(o=>o.w))}catch(e){aiFail(e)}
+  let J=null;try{J=await aiJudge(used,cands.map(o=>o.w))}catch(e){aiFail(e)}
   if(!J)return cands[0].w;
   const K={easy:1,medium:2,hard:3}[G.cfg.lvl]||2,real=realW(),rt=words(real).map(stem);
   const hit=g=>matchWord(g,real)||words(g).some(x=>rt.includes(stem(x)));
-  for(const o of cands){const j=J.find(x=>norm(x.clue)===norm(o.w))||J[cands.indexOf(o)];
-    if(!j||!(j.guesses||[]).slice(0,K).some(hit))return o.w}
+  const rank=gs=>{const i=gs.findIndex(hit);return i<0?99:i};
+  const base=rank(J(0)),sc=cands.map((o,i)=>({w:o.w,r:rank(J(i+1))}));
+  const safe=sc.find(x=>x.r>=K);if(safe)return safe.w;
+  /* the earlier clues already gave it away: just don't make it worse */
+  if(base<K){const best=[...sc].sort((a,b)=>b.r-a.r)[0];if(best.r>=base)return best.w}
   throw new Error('judge says giveaway');
 }
 async function aiVote(pid){
@@ -592,7 +600,7 @@ async function aiGuess(pid){
 async function botClueAny(pid){
   if(aiOn()){const t=pid,n=G.clues.length,gid=G.gid;
     try{const w=await aiClue(pid);if(G&&G.gid===gid&&G.phase==='clue'&&G.turn===t&&G.clues.length===n){if(giveClue(pid,w))botClue(pid)}return}
-    catch(e){aiFail(e);if(!(G&&G.gid===gid&&G.phase==='clue'&&G.turn===t&&G.clues.length===n))return}}
+    catch(e){aiFail(e);if(!(G&&G.gid===gid&&G.phase==='clue'&&G.turn===t&&G.clues.length===n))return;return botClue(pid,/giveaway/.test(e&&e.message))}}
   botClue(pid);
 }
 async function botVoteAny(pid){
