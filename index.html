@@ -570,6 +570,20 @@ const STOCK=new Set(['sunday','weekend','family','delicious','home','everyday'])
 const recentAI=()=>{const r=store.get('imp.recent');return Array.isArray(r)?r:[]};
 const rememberAI=w=>{const r=recentAI().filter(x=>x!==norm(w));r.push(norm(w));store.set('imp.recent',r.slice(-40))};
 const isName=w=>Object.keys(G.roles).some(id=>norm(Pl(id)?.name)===norm(w));
+/* the fit check: knows the word, and rates whether each clue really links to it, so random clues can't sneak past the judge */
+const FITS=['clear','sideways','weak','none'];
+async function aiFit(clues){
+  const real=realW();
+  const user=`Party word game. The secret word is ${real.toUpperCase()} (category: ${W[G.wid].cat}). The players are friends in Nigeria and the UK.
+For each clue below, rate how an ordinary player who knows the word would see its link to ${real.toUpperCase()}:
+clear = obvious link; sideways = a real, well-known link that is a bit indirect; weak = a stretch most people would not see; none = no real link.
+Be strict: a place, person or word that is only loosely related (or only related to the category) is weak or none.
+${clues.map((c,i)=>`${i+1}. ${c}`).join('\n')}`;
+  const r=await aiCall('You judge word-game clues fairly. Reply with JSON.',user,
+    {rated:{type:'array',items:{type:'object',properties:{n:{type:'integer'},fit:{type:'string',enum:FITS}},required:['n','fit'],additionalProperties:false}}},G.cfg.lvl,undefined,{judge:true});
+  const L=Array.isArray(r.rated)?r.rated:[];
+  return i=>((L.find(x=>x.n===i+1)||L[i]||{}).fit)||'clear';
+}
 async function aiClue(pid){
   const used=G.clues.map(c=>c.w);
   const ok=w=>!clueProblem(w,realW(),used)&&!clueProblem(w,decoyW(),[])&&!isName(w);
@@ -612,18 +626,21 @@ ${recentAI().length?`Do not use any clue from recent games: ${recentAI().slice(-
     if(round<2)cands=await gen(extra);
     else{const E=W[G.wid],top=new Set(E.clues.slice(0,strongN(E,3)));cands=shuffle(E.clues.filter(c=>!top.has(c)).map(c=>({w:c,g:''}))).filter(keep).slice(0,3)}
     if(!cands.length)continue;
-    let J=null;try{J=await aiJudge(used,cands.map(o=>o.w))}catch(e){aiFail(e)}
+    const ws=cands.map(o=>o.w);
+    const [J,F]=await Promise.all([aiJudge(used,ws).catch(e=>{aiFail(e);return null}),round<2?aiFit(ws).catch(()=>null):null]);
     if(!J)return cands[0].w;
     base=used.length?rank(J('base')):99;
     /* a clue must never name the word on its own; and unless the word is already out, it must not tip the whole set over */
     const sc=cands.map((o,i)=>{const alone=rank(J('a'+i)),cum=used.length?rank(J('c'+i)):alone;
-      return{w:o.w,alone,r:base===0?alone:Math.min(alone,cum),top:(alone<K?J('a'+i):J('c'+i))[0]||'?'}});pool.push(...sc);
+      const fit=F?F(i):'clear';return{w:o.w,alone,fit,f:fit==='clear'||fit==='sideways'?2:fit==='weak'?1:0,r:base===0?alone:Math.min(alone,cum),top:(alone<K?J('a'+i):J('c'+i))[0]||'?'}});pool.push(...sc);
     if(window.__dbg)console.debug('judge',JSON.stringify({word:realW(),round,base,sc}));
-    const safe=sc.find(x=>x.r>=K);if(safe)return safe.w;
-    extra=`\n\nYour last ideas were too revealing: ${sc.map(x=>`${x.w} (a stranger then guessed ${String(x.top).toUpperCase()})`).join(', ')}. Give 5 NEW clues that are more sideways, but still clearly linked.`;
+    const safe=sc.find(x=>x.r>=K&&x.f===2);if(safe)return safe.w;
+    const loud=sc.filter(x=>x.r<K),odd=sc.filter(x=>x.r>=K&&x.f<2);
+    extra=`\n\nYour last ideas did not work.${loud.length?` Too revealing: ${loud.map(x=>`${x.w} (a stranger then guessed ${String(x.top).toUpperCase()})`).join(', ')}.`:''}${odd.length?` Too random, the link is not clear: ${odd.map(x=>x.w).join(', ')}.`:''} Give 5 NEW clues that are sideways but clearly linked to the word.`;
   }
   if(!pool.length)throw new Error('giveaway clue');
-  const best=pool.reduce((a,x)=>x.r>a.r||(x.r===a.r&&x.alone>a.alone)?x:a,pool[0]);if(window.__dbg)console.debug('forced',best.w);
+  /* nothing passed both checks: a clue that fits beats one that doesn't, then the least revealing */
+  const best=pool.reduce((a,x)=>x.f>a.f||(x.f===a.f&&(x.r>a.r||(x.r===a.r&&x.alone>a.alone)))?x:a,pool[0]);if(window.__dbg)console.debug('forced',best.w);
   return best.w;
 }
 async function aiVote(pid){
