@@ -173,6 +173,7 @@ body:has(#over.min) .gcol{padding-bottom:90px}
   <div class="bar"><button id="lBack" class="iconb" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span id="lTitle">Your game</span><span id="lNet" class="net">…</span></div>
   <div class="codebox"><small>Game code</small><b id="lCode">····</b></div>
   <div id="shareRow" class="row"><button id="bShare" class="btn small pri">Invite</button><button id="bCopy" class="btn small">Copy link</button><button id="bQR" class="btn small">QR code</button></div>
+      <button id="bFrInv" class="btn small" hidden style="width:100%;margin-top:8px">👥 Invite Game Room friends</button>
   <h3>Players</h3>
   <ul id="lPlayers" class="plist"></ul>
   <div id="hostTools" class="row"><button id="bAddBot" class="btn small">+ Add a computer player</button></div>
@@ -1092,7 +1093,9 @@ function renderLobbyShell(){
   $('hostTools').hidden=role!=='host';$('bStart').hidden=role!=='host';$('shareRow').hidden=role!=='host';
   if(!V){$('lPlayers').innerHTML='';$('sets').innerHTML='';$('lHint').textContent=role==='guest'?'Connecting to the host…':''}
 }
-function renderLobby(v){
+function frInvBtn(){const b=$('bFrInv');if(!b)return;let ok=false;try{ok=window.parent!==window&&!!window.parent.__hubCanInvite&&window.parent.__hubCanInvite()}catch{}b.hidden=!ok}
+$('bFrInv').onclick=()=>{try{window.parent.__hubInviteFor(GR_GAME,code)}catch{}};
+function renderLobby(v){frInvBtn();
   renderLobbyShell();const n=v.players.length,host=role==='host';
   $('lPlayers').innerHTML=v.players.map((p,k)=>{
     const tag=p.id===v.me?'You':p.kind==='host'?'Host':p.kind==='bot'?'Computer':p.on?'Joined':'Disconnected';
