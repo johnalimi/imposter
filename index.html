@@ -214,6 +214,10 @@ const GR_VID=(()=>{try{let v=localStorage.getItem('gr.vid');if(!v){v=Math.random
 let GR_ICE=null;if(!GR_OFF)fetch(GR_API+'/ice').then(r=>r.json()).then(j=>{if(j&&Array.isArray(j.iceServers))GR_ICE=j.iceServers}).catch(()=>{});
 const peerOpts=()=>GR_ICE?{debug:0,config:{iceServers:GR_ICE}}:{debug:0};
 function track(kind,x){if(GR_OFF)return;try{fetch(GR_API+'/event',{method:'POST',keepalive:true,body:JSON.stringify({kind,game:GR_GAME,vid:GR_VID,...(x||{})})}).catch(()=>{})}catch{}}
+/* live count in the admin portal when this game is opened on its own (inside the hub, the hub reports it) */
+if(window.parent===window&&!GR_OFF){const lp=()=>{try{if(document.visibilityState!=='visible')return;let inG=false;try{inG=!!code}catch{}
+  fetch(GR_API+'/live',{method:'POST',keepalive:true,body:JSON.stringify({vid:GR_VID,where:GR_GAME,inGame:inG,signed:!!localStorage.getItem('gr.user')})}).catch(()=>{})}catch{}};
+  setTimeout(lp,1500);setInterval(lp,60000);document.addEventListener('visibilitychange',lp)}
 if(window.parent===window&&!/[?&]speed=/.test(location.search)){track('visit');addEventListener('pagehide',()=>track('leave',{dur:Math.round((Date.now()-GR_T0)/1000)}),{once:true})}
 const PREFIX='jaimp-v1-',PROTO=2,MAXP=8;
 const PCOL=['#ff8fa3','#74c0fc','#ffd43b','#b197fc','#63e6be','#ffa94d','#f783ac','#a9e34b'];
@@ -464,6 +468,10 @@ let myPid=store.get('imp.pid');if(!myPid){myPid='p'+Math.random().toString(36).s
 let everConnected=false;
 const cleanName=s=>String(s||'').replace(/[<>]/g,'').trim().slice(0,14);
 $('nm').value=store.get('imp.name')||'';
+/* online match with strangers, started from the Game Room hub: ?online=<match>&room=<code>&host=1&players=a,b */
+const ONLINE=(()=>{try{const q=new URLSearchParams(location.search),id=q.get('online'),room=(q.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+  const u=JSON.parse(localStorage.getItem('gr.user')||'null');if(!id||room.length!==4||!u||!u.name||!u.code)return null;
+  return{id,room,host:q.get('host')==='1',players:(q.get('players')||'').split(',').filter(Boolean),user:u,reported:false,tries:0,started:false}}catch{return null}})();
 $('nm').addEventListener('input',()=>store.set('imp.name',$('nm').value.trim()));
 function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[rnd(A.length)];return s}
 const DEF={imp:1,hint:'cat',rounds:2,mode:'quick',pack:'all',lvl:'medium',ai:true};
@@ -862,8 +870,8 @@ let netState='';
 function hostBegin(resume){
   role='host';
   if(resume){code=resume.code;G=resume.G;G.players.forEach(p=>{if(p.kind==='remote')p.on=false});if((G.proto||1)!==PROTO)G.phase='lobby'}
-  else{code=newCode();G={code,phase:'lobby',players:[{id:myPid,name:myName(),kind:'host',on:true}],set:{...DEF,...(store.get('imp.set')||{})},used:store.get('imp.used')||[],v:0}}
-  G.code=code;commit();hostPeer(0,!!resume);
+  else{code=ONLINE&&ONLINE.host?ONLINE.room:newCode();G={code,phase:'lobby',players:[{id:myPid,name:myName(),kind:'host',on:true}],set:{...DEF,...(store.get('imp.set')||{})},used:store.get('imp.used')||[],v:0}}
+  G.code=code;commit();hostPeer(0,!!resume);if(ONLINE&&ONLINE.host&&!resume)setTimeout(()=>onlineStart(true),30000);
 }
 function hostPeer(tries,resuming){
   if(!window.Peer){setNet('bad','Offline: this phone only');return}
@@ -875,7 +883,7 @@ function hostPeer(tries,resuming){
   p.on('disconnected',()=>{if(p!==peer||p.destroyed)return;setNet(navigator.onLine?'mid':'bad',navigator.onLine?'Reconnecting…':'You’re offline — reconnecting…');setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch{}},1500)});
   p.on('error',e=>{if(p!==peer)return;
     if(e.type==='unavailable-id'){
-      if(!resuming&&G.phase==='lobby'&&G.players.filter(x=>x.kind==='remote').length===0&&tries<4){code=newCode();G.code=code;commit()}
+      if(!resuming&&!ONLINE&&G.phase==='lobby'&&G.players.filter(x=>x.kind==='remote').length===0&&tries<4){code=newCode();G.code=code;commit()}
       else setNet('mid','Reconnecting…');
       setTimeout(()=>hostPeer(tries+1,resuming),resuming?3000:200);
     }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){setNet('bad','No connection: retrying');setTimeout(()=>{if(p===peer)hostPeer(tries+1,resuming)},4000)}
@@ -895,7 +903,7 @@ function hostMsg(c,d){
     c.pid=p.id;const old=conns.get(p.id);if(old&&old!==c)try{old.close()}catch{}
     conns.set(p.id,c);p.on=true;if(G.phase==='lobby')p.name=nm;
     try{c.send({t:'you',pid:p.id})}catch{}
-    commit();
+    commit();onlineStart(false);
   }else if(d.t==='act'&&c.pid&&d.a){const e=act(c.pid,d.a);if(e)try{c.send({t:'err',m:e})}catch{}}
   else if(d.t==='bye'&&c.pid)playerLeft(c.pid,true);
   else if(d.t==='react'&&c.pid)relayReact(c.pid,d.e,d.to,null,false);
@@ -928,7 +936,7 @@ function guestBegin(c){
   p.on('open',()=>{if(p===peer)dial()});
   p.on('error',e=>{if(p!==peer)return;
     if(e.type==='peer-unavailable'){
-      if(!everConnected){leave(true);homeError(`No game found with code ${code}. Check the code, and that the host still has the game open.`)}
+      if(!everConnected){if(ONLINE&&ONLINE.tries++<12){setNet('mid','Waiting for the host…');redial(2500);return}leave(true);homeError(`No game found with code ${code}. Check the code, and that the host still has the game open.`)}
       else{lostHost();redial(3000)}
     }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){setNet('bad','No connection: retrying…');redial(4000)}
   });
@@ -1261,7 +1269,8 @@ function hideCurtain(){$('curtain')?.remove()}
 const REASON={tie:'It was a tie, so the imposter slipped away.',wrong:'The crew voted out someone innocent.',half:'The crew caught one imposter, but the other got away.',stole:'The imposter was caught, but guessed the word!',
   caught:'The imposter was caught and couldn’t guess the word.',outnumber:'The imposters now match the crew.',time:'Too many rounds. The imposter survived.'};
 function showOver(){
-  const v=V;let o=$('over');
+  const v=V;{const ro=v.reveal&&v.reveal.roles;if(ro)onlineReport(v.players.filter(p=>ro[p.id]&&ro[p.id]===v.winner).map(p=>p.name))}
+  let o=$('over');
   if(o&&o.dataset.g==v.gid+':'+v.v)return;
   const keepMin=o&&o.dataset.gid==v.gid&&o.classList.contains('min');
   if(!o){o=document.createElement('div');o.id='over';o.className='ovl';document.body.appendChild(o);
@@ -1294,6 +1303,23 @@ function showOver(){
 }
 function closeOver(){$('over')?.remove()}
 
+/* ---------- online matches ---------- */
+function onlineStart(timeout){
+  if(!ONLINE||!ONLINE.host||ONLINE.started||role!=='host'||!G||G.phase!=='lobby')return;
+  const here=G.players.filter(p=>p.kind!=='bot'&&p.on).length;
+  if(!timeout&&here<Math.max(2,ONLINE.players.length))return;
+  if(G.players.length<4){fillBots(4);commit()}
+  ONLINE.started=true;setTimeout(()=>{if(G&&G.phase==='lobby')startGame()},timeout?200:1500);
+}
+function onlineReport(winners){
+  if(!ONLINE||ONLINE.reported)return;ONLINE.reported=true;
+  fetch(GR_API+'/match/result',{method:'POST',body:JSON.stringify({match:ONLINE.id,code:ONLINE.user.code,winners})})
+    .then(r=>r.json()).then(j=>{if(j&&j.scored)toast(j.ranked?'Result added to the leaderboard':'Result saved (unranked: same network)')}).catch(()=>{});
+}
+if(ONLINE){$('nm').value=cleanName(ONLINE.user.name);try{history.replaceState(null,'',location.pathname)}catch{}
+  if(ONLINE.host)setTimeout(()=>hostBegin(null),300);else setTimeout(()=>guestBegin(ONLINE.room),2500)}
+
+/* ---------- start-up: invite links ---------- */
 async function endGame(o){o.style.display='none';
   const ok=await ask({title:'End the game?',text:'This closes it for everyone.',buttons:[{label:'End game',cls:'pri',val:1},{label:'Cancel',val:0}]});
   if(ok)leave();else o.style.display=''}
