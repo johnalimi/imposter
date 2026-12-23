@@ -1278,7 +1278,7 @@ function showOver(){
   const keepMin=o&&o.dataset.gid==v.gid&&o.classList.contains('min');
   if(!o){o=document.createElement('div');o.id='over';o.className='ovl';document.body.appendChild(o);
     o.onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const a=b.dataset.o;
-      if(a==='min')o.classList.add('min');else if(a==='max')o.classList.remove('min');else if(a==='leave')leave();else if(a==='end')endGame(o);else send({k:a})}}
+      if(a==='min')o.classList.add('min');else if(a==='max')o.classList.remove('min');else if(a==='leave')leave();else if(a==='end')endGame(o);else if(a==='rx'){e.stopPropagation();$('bReact').click()}else if(a==='chat'){e.stopPropagation();$('bChat').click()}else send({k:a})}}
   {const ro=v.reveal.roles,ps=v.players.filter(p=>ro[p.id]);
     grSave({game:'imposter',gid:v.code+'-'+v.gid+'-'+GR_T0.toString(36),mode:grMode(ps,v.me,typeof ONLINE!=='undefined'&&ONLINE),room:v.code,
       players:ps.map(p=>({n:p.name,b:p.kind==='bot',me:p.id===v.me})),winners:ps.filter(p=>ro[p.id]===v.winner).map(p=>p.name),won:ro[v.me]===v.winner,
@@ -1300,6 +1300,7 @@ function showOver(){
     <ul class="res">${[...v.players].sort((a,b)=>b.score-a.score).map(p=>{const k=v.players.indexOf(p),r=v.reveal.roles[p.id],g=v.gain[p.id];
       return `<li><span class="av" style="--c:${PCOL[k%8]}">${esc(p.name[0].toUpperCase())}</span><span class="nm"><b>${esc(p.name)}${p.id===v.me?' (you)':''}</b></span><span class="badge ${r}">${r==='imp'?'Imposter':'Crew'}</span><span class="pts">${p.score}${g?` <small>+${g}</small>`:''}</span></li>`}).join('')}</ul>
     <p class="note" style="font-size:13px;opacity:.75;margin:4px 0 10px">Imposter wins: +2 for each imposter. Crew wins: +1 for each crew member. Plus +1 for every crew member who voted for the imposter, win or lose.</p>
+    <div class="row"><button class="btn small ghost" data-o="rx">😄 React</button><button class="btn small ghost" data-o="chat">💬 Chat</button></div>
     ${host?`<button class="btn pri big" data-o="again">Play again</button><div class="row"><button class="btn small" data-o="min">See the clues</button><button class="btn small" data-o="lobby">Change settings</button></div><button class="btn small ghost" data-o="end">End game</button>`
       :`<p>Waiting for ${esc(pOf(v,v.host)?.name||'the host')} to start the next game…</p><div class="row"><button class="btn small" data-o="min">See the clues</button><button class="btn small ghost" data-o="leave">Leave</button></div>`}
   </div><div class="minbar"><button class="btn pri big" data-o="max" style="width:100%">Show results</button></div>`;
