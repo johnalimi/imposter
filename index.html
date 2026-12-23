@@ -204,6 +204,11 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 /* Game Room API: relay servers for tricky networks + anonymous counts (visits, games started/finished) */
 const GR_API='https://gameroom-api.ame-oom.workers.dev',GR_GAME='imposter',GR_T0=Date.now();
+/* Game history: if this phone is signed in to Game Room (hub, Play online), save each finished game to the player's history. */
+function grSave(h){try{const u=JSON.parse(localStorage.getItem('gr.user')||'null');if(!u||!u.code||!u.name||grSave.last===h.gid)return;grSave.last=h.gid;
+  fetch(GR_API+'/history/add',{method:'POST',keepalive:true,body:JSON.stringify({...h,code:u.code})}).catch(()=>{})}catch(e){}}
+function grMode(ps,me,online){if(online)return'online';const o=ps.filter(p=>p.id!==me);return o.length&&o.every(p=>p.kind==='bot')?'computer':ps.some(p=>p.kind==='local')?'local':'friends'}
+
 const GR_OFF=/[?&]speed=/.test(location.search)||location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname);
 const GR_VID=(()=>{try{let v=localStorage.getItem('gr.vid');if(!v){v=Math.random().toString(36).slice(2,12);localStorage.setItem('gr.vid',v)}return v}catch{return''}})();
 let GR_ICE=null;if(!GR_OFF)fetch(GR_API+'/ice').then(r=>r.json()).then(j=>{if(j&&Array.isArray(j.iceServers))GR_ICE=j.iceServers}).catch(()=>{});
@@ -1217,6 +1222,10 @@ function showOver(){
   if(!o){o=document.createElement('div');o.id='over';o.className='ovl';document.body.appendChild(o);
     o.onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const a=b.dataset.o;
       if(a==='min')o.classList.add('min');else if(a==='max')o.classList.remove('min');else if(a==='leave')leave();else send({k:a})}}
+  {const ro=v.reveal.roles,ps=v.players.filter(p=>ro[p.id]);
+    grSave({game:'imposter',gid:v.code+'-'+v.gid+'-'+GR_T0.toString(36),mode:grMode(ps,v.me,typeof ONLINE!=='undefined'&&ONLINE),room:v.code,
+      players:ps.map(p=>({n:p.name,b:p.kind==='bot',me:p.id===v.me})),winners:ps.filter(p=>ro[p.id]===v.winner).map(p=>p.name),won:ro[v.me]===v.winner,
+      info:'Word: '+v.reveal.word+(ro[v.me]?' · you were '+(ro[v.me]==='imp'?'the imposter':'crew'):'')})}
   o.dataset.g=v.gid+':'+v.v;o.dataset.gid=v.gid;if(!keepMin)o.classList.remove('min');
   const host=v.me===v.host,myRole=v.reveal.roles[v.me],won=myRole===v.winner,L=v.last||{};
   const nImp=Object.values(v.reveal.roles).filter(r=>r==='imp').length;
