@@ -202,6 +202,14 @@ const rnd=n=>Math.floor(Math.random()*n);
 const pick=a=>a[rnd(a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+/* Game Room API: relay servers for tricky networks + anonymous counts (visits, games started/finished) */
+const GR_API='https://gameroom-api.ame-oom.workers.dev',GR_GAME='imposter',GR_T0=Date.now();
+const GR_OFF=/[?&]speed=/.test(location.search)||location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname);
+const GR_VID=(()=>{try{let v=localStorage.getItem('gr.vid');if(!v){v=Math.random().toString(36).slice(2,12);localStorage.setItem('gr.vid',v)}return v}catch{return''}})();
+let GR_ICE=null;if(!GR_OFF)fetch(GR_API+'/ice').then(r=>r.json()).then(j=>{if(j&&Array.isArray(j.iceServers))GR_ICE=j.iceServers}).catch(()=>{});
+const peerOpts=()=>GR_ICE?{debug:0,config:{iceServers:GR_ICE}}:{debug:0};
+function track(kind,x){if(GR_OFF)return;try{fetch(GR_API+'/event',{method:'POST',keepalive:true,body:JSON.stringify({kind,game:GR_GAME,vid:GR_VID,...(x||{})})}).catch(()=>{})}catch{}}
+if(window.parent===window&&!/[?&]speed=/.test(location.search)){track('visit');addEventListener('pagehide',()=>track('leave',{dur:Math.round((Date.now()-GR_T0)/1000)}),{once:true})}
 const PREFIX='jaimp-v1-',PROTO=2,MAXP=8;
 const PCOL=['#ff8fa3','#74c0fc','#ffd43b','#b197fc','#63e6be','#ffa94d','#f783ac','#a9e34b'];
 const BOTN=['Tunde','Kemi','Femi','Ada','Zara','Chidi','Bola','Ngozi','Segun','Amaka'];
@@ -462,6 +470,7 @@ const alive=()=>G.order.filter(id=>!G.out.includes(id)&&Pl(id));
 const effImp=()=>G.set.imp===2&&G.players.length>=5?2:1;
 const realW=()=>W[G.wid].w,decoyW=()=>W[G.did].w;
 function startGame(){
+  track('start',{room:code,n:G.players.length,bots:G.players.filter(p=>p.kind==='bot').length,info:G.set.pack});
   const pool=W.filter(e=>G.set.pack==='all'||e.pack===G.set.pack);
   /* go through every pair in the pack before any word comes back */
   const keep=Math.max(1,Math.floor(pool.length/2)-1);
@@ -535,6 +544,7 @@ function makeGuess(pid,w){
   G.phase='result';afterCheck();
 }
 function finish(win,reason){
+  track('finish',{room:code,n:G.players.length,info:win+'-'+reason});
   G.phase='over';G.winner=win;G.reason=reason;G.turn=null;G.gain={};
   for(const p of G.players){const r=G.roles[p.id];const g=(win==='imp'&&r==='imp'?2:win==='crew'&&r==='crew'?1:0)+(r==='crew'&&G.sharp&&G.sharp[p.id]?1:0);if(g){p.score=(p.score||0)+g;G.gain[p.id]=g}}
   commit();
@@ -609,7 +619,8 @@ function botGuess(pid){
 const AIURL='https://api.anthropic.com/v1/messages',AIMODEL='claude-haiku-5-5';
 const aiKey=()=>store.get('imp.key')||'';
 let aiDead=false;
-const aiOn=()=>!!(G&&G.cfg&&G.cfg.ai!==false&&aiKey()&&!aiDead);
+/* the AI goes through the Game Room server (key kept there); a key saved on this phone is only for testing */
+const aiOn=()=>!!(G&&G.cfg&&G.cfg.ai!==false&&!aiDead&&!(/[?&]speed=/.test(location.search)&&!aiKey()&&!/[?&]ai=1/.test(location.search)));
 /* model per level. Tested 22 Dec 2026: Sonnet on Medium gave about the same giveaway and weak-clue rates as Haiku at ~20x the cost, so all levels stay on Haiku. Swap a level to 'claude-sonnet-5-5' or 'claude-opus-5-5' here to upgrade it. */
 const MODELS={easy:'claude-haiku-5-5',medium:'claude-haiku-5-5',hard:'claude-haiku-5-5'};
 /* reading other players' clues (voting, the caught imposter's guess) is the hard part, so Medium and Hard use Sonnet for it (~3-4c a game) */
@@ -624,8 +635,8 @@ async function aiCall(system,user,schema,lvl,key=aiKey(),opt={}){
       output_config:{effort:opus&&!opt.judge?'medium':'low',format:{type:'json_schema',schema:{type:'object',properties:schema,required:Object.keys(schema),additionalProperties:false}}}};
     /* Opus always thinks (effort sets how much); Sonnet turns it off with between_tools; Haiku with disabled */
     if(sonnet)body.thinking=think?{type:'adaptive'}:{type:'between_tools'};else if(!opus)body.thinking=think?{type:'adaptive'}:{type:'disabled'};
-    const r=await fetch(AIURL,{method:'POST',signal:ctl.signal,body:JSON.stringify(body),
-      headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});
+    const r=await fetch(key?AIURL:GR_API+'/ai/messages',{method:'POST',signal:ctl.signal,body:JSON.stringify(body),
+      headers:key?{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}:{'content-type':'application/json'}});
     if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}
     const j=await r.json();
     if(j.usage){const u=window.__aiUse=window.__aiUse||{};const m=u[model]=u[model]||{in:0,out:0,calls:0};m.in+=j.usage.input_tokens||0;m.out+=j.usage.output_tokens||0;m.calls++}
@@ -634,7 +645,7 @@ async function aiCall(system,user,schema,lvl,key=aiKey(),opt={}){
   }finally{clearTimeout(to)}
 }
 function aiFail(e){
-  if(e&&(e.status===401||e.status===403)&&!aiDead){aiDead=true;toast('AI key not working. Computer players use the word list.')}
+  if(e&&(e.status===401||e.status===403)&&!aiDead){aiDead=true;toast('AI unavailable. Computer players use the word list.')}
   else if(e&&e.status===400&&!aiDead){aiDead=true;toast('AI unavailable. Computer players use the word list.')}
   console.warn('AI fallback:',e&&e.message);
 }
@@ -853,7 +864,7 @@ function hostPeer(tries,resuming){
   if(!window.Peer){setNet('bad','Offline: this phone only');return}
   try{peer&&peer.destroy()}catch{}
   setNet('mid','Connecting…');
-  const p=peer=new Peer(PREFIX+code,{debug:0});
+  const p=peer=new Peer(PREFIX+code,peerOpts());
   p.on('open',()=>{if(p!==peer)return;setNet('ok',G.phase==='lobby'?'Ready':'Online')});
   p.on('connection',c=>{c.on('data',d=>hostMsg(c,d));c.on('close',()=>dropConn(c));c.on('error',()=>dropConn(c))});
   p.on('disconnected',()=>{if(p!==peer||p.destroyed)return;setNet('mid','Reconnecting…');setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch{}},1500)});
@@ -891,7 +902,7 @@ function guestBegin(c){
   goto('lobby');renderLobbyShell();setNet('mid','Finding game '+code+'…');
   if(!window.Peer){homeError('Could not load the connection library. Check your internet and reload.');return}
   try{peer&&peer.destroy()}catch{}
-  const p=peer=new Peer({debug:0});
+  const p=peer=new Peer(peerOpts());
   p.on('open',()=>{if(p===peer)dial()});
   p.on('error',e=>{if(p!==peer)return;
     if(e.type==='peer-unavailable'){
@@ -1012,20 +1023,11 @@ $('bStart').onclick=()=>{if(role!=='host')return;if(G.players.length<3)fillBots(
 $('bSolo').onclick=()=>{if(!needName())return;$('homeErr').textContent='';store.del('imp.guest');hostBegin(null);fillBots(4);commit()};
 $('lPlayers').onclick=e=>{const b=e.target.closest('.rm');if(!b||role!=='host')return;const id=b.dataset.id;const c=conns.get(id);if(c){try{c.send({t:'full',why:'full'})}catch{}try{c.close()}catch{}conns.delete(id)}G.players=G.players.filter(p=>p.id!==id);commit()};
 function renderAI(host){
-  const b=$('aiBox');b.hidden=!host;if(!host)return;const k=aiKey(),on=k&&G.set.ai!==false;
-  b.innerHTML=`<span>Computer brains</span>`+(k?`<div class="seg"><button data-ai="1" class="${on?'on':''}">Claude AI</button><button data-ai="0" class="${on?'':'on'}">Word list</button></div><small>${on?(aiDead?'The AI key stopped working, so the word list is being used. ':'Computer players think with Claude. Your key is saved on this phone only. '):'Simple word-list players. Free and offline. '}<button class="link" data-ai="key">Change key</button></small>`
-    :`<small>Computer players use a simple word list. Add an Anthropic API key to make them think with Claude (well under a cent a game).</small><button class="btn small" data-ai="key">Add AI key</button>`);
+  const b=$('aiBox');b.hidden=!host;if(!host)return;const on=G.set.ai!==false;
+  b.innerHTML=`<span>Computer brains</span><div class="seg"><button data-ai="1" class="${on?'on':''}">Claude AI</button><button data-ai="0" class="${on?'':'on'}">Word list</button></div><small>${on?(aiDead?'The AI isn’t available right now, so the word list is being used.':'Computer players think with Claude AI.'):'Simple word-list players. Work offline.'}</small>`;
 }
-$('aiBox').onclick=async e=>{const b=e.target.closest('[data-ai]');if(!b||role!=='host')return;const a=b.dataset.ai;
-  if(a==='1'||a==='0'){G.set.ai=a==='1';store.set('imp.set',G.set);sfx.clue();commit();return}
-  const v=await ask({title:'Anthropic API key',html:`<p>Paste a key from console.anthropic.com (API keys). It stays on this phone and is only sent to Anthropic.</p><input id="keyIn" class="txt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" value="">`,
-    buttons:[{label:'Save',cls:'pri',val:'save'},...(aiKey()?[{label:'Remove key',val:'rm'}]:[]),{label:'Cancel',val:null}],
-    pre:()=>{const i=$('keyIn');i&&setTimeout(()=>i.focus(),50)},read:()=>($('keyIn')?.value||'').trim()});
-  if(!v)return;if(v.val==='rm'){store.del('imp.key');aiDead=false;toast('Key removed');commit();return}
-  const key=v.text;if(!/^sk-ant-/.test(key)){toast('That doesn’t look like an Anthropic key');return}
-  toast('Checking the key…');
-  try{const r=await aiCall('Reply with JSON.','Say ok.',{ok:{type:'string'}},'easy',key);store.set('imp.key',key);aiDead=false;G.set.ai=true;store.set('imp.set',G.set);toast('AI connected');commit()}
-  catch(err){toast(err.status===401?'Key not accepted':err.status===429?'Rate limited. Try again in a minute':'Couldn’t reach the AI ('+(err.status||'network')+')')}
+$('aiBox').onclick=e=>{const b=e.target.closest('[data-ai]');if(!b||role!=='host')return;const a=b.dataset.ai;
+  if(a==='1'||a==='0'){G.set.ai=a==='1';if(a==='1')aiDead=false;store.set('imp.set',G.set);sfx.clue();commit()}
 };
 function renderLobbyShell(){
   $('lCode').textContent=code||'····';$('lTitle').textContent=role==='host'?'Your game':'Joining game';
