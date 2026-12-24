@@ -219,7 +219,7 @@ function track(kind,x){if(GR_OFF)return;try{fetch(GR_API+'/event',{method:'POST'
 if(window.parent===window&&!GR_OFF){const lp=()=>{try{if(document.visibilityState!=='visible')return;let inG=false;try{inG=!!code}catch{}
   fetch(GR_API+'/live',{method:'POST',keepalive:true,body:JSON.stringify({vid:GR_VID,where:GR_GAME,inGame:inG,signed:!!localStorage.getItem('gr.user')})}).catch(()=>{})}catch{}};
   setTimeout(lp,1500);setInterval(lp,60000);document.addEventListener('visibilitychange',lp)}
-if(window.parent===window&&!/[?&]speed=/.test(location.search)){track('visit');addEventListener('pagehide',()=>track('leave',{dur:Math.round((Date.now()-GR_T0)/1000)}),{once:true})}
+if(window.parent===window&&!/[?&]speed=/.test(location.search)){track('visit',{info:(new URLSearchParams(location.search).get('ad')||'').slice(0,24)});addEventListener('pagehide',()=>track('leave',{dur:Math.round((Date.now()-GR_T0)/1000)}),{once:true})}
 const PREFIX='jaimp-v1-',PROTO=2,MAXP=8;
 const PCOL=['#ff8fa3','#74c0fc','#ffd43b','#b197fc','#63e6be','#ffa94d','#f783ac','#a9e34b'];
 const BOTN=['Tunde','Kemi','Femi','Ada','Zara','Chidi','Bola','Ngozi','Segun','Amaka'];
